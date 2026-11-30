@@ -14,6 +14,9 @@ services:
       PORT: "3000"
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
+      SIGCH_DATA_DIR: "/app/data"
+    volumes:
+      - sigch-data:/app/data
     mem_limit: 2g
     memswap_limit: 2g
     stop_grace_period: 20s
@@ -36,3 +39,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+volumes:
+  sigch-data:

@@ -1,6 +1,6 @@
 # Contrôle National Hôtelier — RCA
 
-**Version 4.0.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
+**Version 4.1.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
 
 ## Démarrage local
 
@@ -26,7 +26,7 @@ Ouvrir [http://localhost:3000](http://localhost:3000).
 - **Lecteur SecureScan X50** : connexion WebSocket locale (`ws://127.0.0.1:8288`) ou mode émulation clavier ; remplissage auto MRZ, photo et scan
 - **Pont Windows** : voir [`deploy/securescan/LISEZ-MOI-lecteur-passeport.md`](deploy/securescan/LISEZ-MOI-lecteur-passeport.md)
 - **Paramètres** : thème clair/sombre, couleur d’accent, densité, sons, animations
-- **Mémoire locale** du navigateur + export/import JSON et synchronisation serveur (tests)
+- **Base centrale partagée** : hôtels, police et admin voient les mêmes données (`GET`/`PUT /api/db`, fichier JSON persisté). Copie locale de secours dans le navigateur + export/import JSON
 - Blocage de connexion si l’établissement hôtelier est **suspendu**
 - **Rapport périodique PDF** (7 / 30 / 90 jours) depuis le tableau de bord police/admin
 - Exports PDF des listes (présents, historique, recherche nationale)

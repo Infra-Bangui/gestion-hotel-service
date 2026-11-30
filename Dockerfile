@@ -33,7 +33,10 @@ ENV HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+COPY deploy/docker-entrypoint.sh /entrypoint.sh
+RUN mkdir -p /app/data && chown node:node /app/data && chmod +x /entrypoint.sh
 
+ENV SIGCH_DATA_DIR=/app/data
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+ENTRYPOINT ["/entrypoint.sh"]

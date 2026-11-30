@@ -12,6 +12,11 @@ qui pointe vers `127.0.0.1:8080` (ou l'IP hôte `:8080`).
 Un déploiement recrée uniquement le conteneur `gestion-hotel` : coupure de ~2–5 s
 le temps que le nouveau conteneur passe `healthy`. Le proxy reprend seul ensuite.
 
+La base partagée (hôtels, séjours, comptes, alertes) est un fichier JSON dans le
+volume Docker `sigch-data` (`/app/data`). Elle survit aux déploiements et aux
+recréations du conteneur. Tous les postes (réception, police, admin) lisent et
+écrivent cette même base via `/api/db`.
+
 ## Flux
 
 1. Push sur `master` → job `build` (GitHub-hosted) : build de l'image, push sur

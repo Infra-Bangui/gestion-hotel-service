@@ -330,19 +330,24 @@ const TR = {
   n_warn:        { fr: "Entrée enregistrée. ATTENTION : correspondance avec le fichier des personnes signalées (", en: "Check-in registered. WARNING: watchlist match (", ru: "Въезд зарегистрирован. ВНИМАНИЕ: совпадение с розыскным списком (" },
   n_warn2:       { fr: ") — la Police Nationale a été notifiée automatiquement.", en: ") — the National Police has been notified automatically.", ru: ") — Национальная полиция уведомлена автоматически." },
   sync_local:    { fr: "Mémoire locale active", en: "Local memory active", ru: "Локальная память активна" },
-  sync_saved:    { fr: "Enregistré localement", en: "Saved locally", ru: "Сохранено локально" },
+  sync_server:   { fr: "Serveur central actif", en: "Central server active", ru: "Центральный сервер активен" },
+  sync_saved:    { fr: "Enregistré et partagé", en: "Saved and shared", ru: "Сохранено и доступно всем" },
   sync_title:    { fr: "Synchronisation", en: "Synchronization", ru: "Синхронизация" },
+  sync_help:     { fr: "Hôtels, police et administration partagent la même base. Toute entrée, sortie ou alerte est visible sur tous les postes en quelques secondes.", en: "Hotels, police and administration share the same database. Every check-in, check-out or alert appears on every workstation within seconds.", ru: "Гостиницы, полиция и администрация используют одну базу. Любая запись видна на всех постах за несколько секунд." },
   sync_url:      { fr: "Adresse du serveur central", en: "Central server address", ru: "Адрес центрального сервера" },
-  sync_push:     { fr: "⇅ Synchroniser maintenant", en: "⇅ Synchronize now", ru: "⇅ Синхронизировать" },
+  sync_push:     { fr: "⇅ Actualiser maintenant", en: "⇅ Refresh now", ru: "⇅ Обновить" },
   sync_export:   { fr: "⬇ Exporter la base (JSON)", en: "⬇ Export database (JSON)", ru: "⬇ Экспорт базы (JSON)" },
   sync_import:   { fr: "⬆ Importer une base", en: "⬆ Import database", ru: "⬆ Импорт базы" },
-  sync_reset:    { fr: "Réinitialiser les données locales", en: "Reset local data", ru: "Сбросить локальные данные" },
+  sync_reset:    { fr: "Recharger depuis le serveur", en: "Reload from server", ru: "Перезагрузить с сервера" },
+  sync_reset_server: { fr: "Réinitialiser la base centrale (tous les postes)", en: "Reset the central database (all workstations)", ru: "Сбросить центральную базу (все посты)" },
   sync_pending:  { fr: "en attente", en: "pending", ru: "в ожидании" },
-  sync_ok:       { fr: "Synchronisé avec le serveur central.", en: "Synchronized with central server.", ru: "Синхронизировано с сервером." },
+  sync_ok:       { fr: "Base à jour — partagée entre tous les postes.", en: "Database up to date — shared across all workstations.", ru: "База актуальна — общая для всех постов." },
   sync_err:      { fr: "Serveur central injoignable — les données restent en mémoire locale.", en: "Central server unreachable — data kept in local memory.", ru: "Сервер недоступен — данные в локальной памяти." },
-  sync_reset_ok: { fr: "Données locales réinitialisées.", en: "Local data reset.", ru: "Локальные данные сброшены." },
+  sync_reset_ok: { fr: "Données rechargées depuis le serveur central.", en: "Data reloaded from the central server.", ru: "Данные загружены с центрального сервера." },
   sync_last:     { fr: "Dernière synchro", en: "Last sync", ru: "Последняя синхр." },
   sync_never:    { fr: "jamais", en: "never", ru: "никогда" },
+  sync_backup:   { fr: "Sauvegarde", en: "Backup", ru: "Резервная копия" },
+  sync_backup_help: { fr: "Un import est immédiatement partagé avec tous les postes.", en: "An import is immediately shared with every workstation.", ru: "Импорт сразу становится общим для всех постов." },
   set_title:     { fr: "Paramètres", en: "Settings", ru: "Настройки" },
   set_appearance:{ fr: "Apparence", en: "Appearance", ru: "Оформление" },
   set_theme:     { fr: "Thème", en: "Theme", ru: "Тема" },
@@ -365,7 +370,7 @@ const TR = {
   set_reset:     { fr: "Rétablir les réglages par défaut", en: "Restore defaults", ru: "Сбросить настройки" },
   set_data:      { fr: "Données et établissement", en: "Data & establishment", ru: "Данные и учреждение" },
   set_open:      { fr: "Paramètres", en: "Settings", ru: "Настройки" },
-  footer:        { fr: "Prototype de démonstration — données conservées en mémoire locale de ce navigateur (tests).", en: "Demonstration prototype — data kept in this browser's local memory (testing).", ru: "Демонстрационный прототип — данные в локальной памяти браузера (тесты)." },
+  footer:        { fr: "Prototype — base partagée sur le serveur central (copie locale de secours dans ce navigateur).", en: "Prototype — shared central database (local browser copy as fallback).", ru: "Прототип — общая база на сервере (локальная копия в браузере)." },
 };
 
 const LangCtx = createContext({ lang: "fr", setLang: () => {} });
@@ -398,7 +403,7 @@ const HOTELS_INIT = [
   { id: "H04", nom: "Hôtel du Centre", prefecture: "Mambéré-Kadéï", ville: "Berbérati", quartier: "Centre", tel: "+236 72 00 00 04", chambres: 18, actif: true },
 ];
 
-const APP_VERSION = "4.0.0";
+const APP_VERSION = "4.1.0";
 
 const PASS_POLICE = process.env.NEXT_PUBLIC_PASS_POLICE || "police123";
 const PASS_HOTEL = process.env.NEXT_PUBLIC_PASS_HOTEL || "hotel123";
@@ -1463,7 +1468,7 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
 
 /* ---------------- Console POLICE / ADMIN ---------------- */
 
-function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, watchlist, setWatchlist, alerts, setAlerts, journal, setJournal, log, alertsJump, lastSync, setLastSync, resetLocal, dbSnapshot }) {
+function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejours, watchlist, setWatchlist, alerts, setAlerts, journal, setJournal, log, alertsJump, lastSync, setLastSync, resetLocal, resetServer, dbSnapshot, serverOk, onSyncNow }) {
   const t = useT();
   const countryOpts = useCountryOptions();
   const [tab, setTab] = useState("dash");
@@ -1605,23 +1610,15 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, watchli
     setPurgeAsk(false);
   };
 
-  const [syncUrl, setSyncUrl] = useState(() => { try { return localStorage.getItem(SYNC_URL_KEY) || "https://"; } catch (e) { return "https://"; } });
   const [syncMsg, setSyncMsg] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const importRef = useRef(null);
 
   const doSync = async () => {
+    if (!onSyncNow) return;
     setSyncing(true); setSyncMsg(null);
-    try { localStorage.setItem(SYNC_URL_KEY, syncUrl); } catch (e) {}
     try {
-      const res = await fetch(syncUrl.replace(/\/$/, "") + "/api/sync", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ since: lastSync, data: dbSnapshot() }),
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      await res.json().catch(() => ({}));
-      const now2 = now();
-      setLastSync(now2);
+      await onSyncNow();
       log("Synchronisation avec le serveur central", "SYNC");
       setSyncMsg({ ok: true, t: t("sync_ok") });
     } catch (e) {
@@ -1648,7 +1645,10 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, watchli
         const d = JSON.parse(r.result);
         if (d.hotels) setHotels(d.hotels);
         if (d.users) setUsers(hydrateUsers(d.users));
-        if (d.sejours && setSejours) { /* via snapshot */ }
+        if (d.sejours) setSejours(d.sejours);
+        if (d.watchlist) setWatchlist(d.watchlist);
+        if (d.journal) setJournal(d.journal);
+        if (d.alerts) setAlerts(d.alerts);
         setSyncMsg({ ok: true, t: t("sync_saved") });
         log("Import d'une base externe (JSON)", "SYNC");
       } catch (err) { setSyncMsg({ ok: false, t: "JSON invalide." }); }
@@ -2062,28 +2062,29 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, watchli
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
           <Card>
             <SectionTitle>{t("sync_title")}</SectionTitle>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, padding: "8px 12px", background: C.greenSoft, borderRadius: 6, fontSize: 13, color: C.green, fontWeight: 600 }}>
-              <span style={{ width: 9, height: 9, borderRadius: "50%", background: C.green, display: "inline-block" }} />
-              {t("sync_local")}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, padding: "8px 12px", background: serverOk ? C.greenSoft : C.amberSoft, borderRadius: 6, fontSize: 13, color: serverOk ? C.green : C.amber, fontWeight: 600 }}>
+              <span style={{ width: 9, height: 9, borderRadius: "50%", background: serverOk ? C.green : C.amber, display: "inline-block" }} />
+              {serverOk ? t("sync_server") : t("sync_local")}
             </div>
+            <div style={{ fontSize: 12.5, color: C.gray, marginBottom: 12 }}>{t("sync_help")}</div>
             <div style={{ fontSize: 12.5, color: C.gray, marginBottom: 4 }}>{t("sync_last")} : <strong style={{ color: C.ink }}>{lastSync ? fmtDT(lastSync) : t("sync_never")}</strong></div>
             <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
-              <Field label={t("sync_url")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono, fontSize: 12.5 }} value={syncUrl} onChange={(e) => setSyncUrl(e.target.value)} placeholder="https://sigch.interieur.gouv.cf" /></Field>
               <Btn kind="primary" onClick={doSync} disabled={syncing}>{syncing ? "…" : t("sync_push")}</Btn>
               {syncMsg && <div style={{ borderRadius: 4, padding: "10px 12px", fontSize: 12.5, fontWeight: 600, background: syncMsg.ok ? C.greenSoft : C.redSoft, color: syncMsg.ok ? C.green : C.red }}>{syncMsg.t}</div>}
             </div>
           </Card>
           <Card>
-            <SectionTitle>Sauvegarde locale</SectionTitle>
-            <div style={{ fontSize: 12.5, color: C.gray, marginBottom: 12 }}>
-              Pendant les tests, toutes les données (hôtels, séjours, comptes, journal) sont conservées dans ce navigateur et restituées au rechargement. Exportez-les pour les transférer ou les archiver.
-            </div>
+            <SectionTitle>{t("sync_backup")}</SectionTitle>
+            <div style={{ fontSize: 12.5, color: C.gray, marginBottom: 12 }}>{t("sync_backup_help")}</div>
             <div style={{ display: "grid", gap: 10 }}>
               <Btn kind="gold" onClick={exportDB}>{t("sync_export")}</Btn>
               <Btn kind="ghost" onClick={() => importRef.current && importRef.current.click()}>{t("sync_import")}</Btn>
               <input ref={importRef} type="file" accept="application/json,.json" onChange={importDB} style={{ display: "none" }} />
-              <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 10, marginTop: 4 }}>
-                <Btn kind="danger" onClick={() => { if (confirm(t("sync_reset"))) { resetLocal(); setSyncMsg({ ok: true, t: t("sync_reset_ok") }); } }}>{t("sync_reset")}</Btn>
+              <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 10, marginTop: 4, display: "grid", gap: 8 }}>
+                <Btn kind="ghost" onClick={async () => { if (!confirm(t("sync_reset"))) return; await resetLocal(); setSyncMsg({ ok: true, t: t("sync_reset_ok") }); }}>{t("sync_reset")}</Btn>
+                {resetServer && (
+                  <Btn kind="danger" onClick={() => { if (confirm(t("sync_reset_server"))) resetServer(); }}>{t("sync_reset_server")}</Btn>
+                )}
               </div>
             </div>
           </Card>
@@ -2297,7 +2298,8 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
 /* ---------------- Mémoire locale (tests) + synchronisation ---------------- */
 
 const DB_KEY = "sigch.db.v1";
-const SYNC_URL_KEY = "sigch.syncurl.v1";
+const DB_API = "/api/db";
+const POLL_MS = 5000;
 
 function loadDB() {
   try {
@@ -2313,20 +2315,45 @@ function saveDB(db) {
 }
 function clearDB() { try { localStorage.removeItem(DB_KEY); } catch (e) {} }
 
-/* État initial : mémoire locale si présente, sinon jeu de démonstration */
-function initialState() {
-  const seed = { users: USERS_INIT, hotels: HOTELS_INIT, sejours: SEJOURS_INIT, watchlist: WATCHLIST_INIT, journal: [], dirty: 0, lastSync: null };
-  const d = loadDB();
-  if (!d) return seed;
+function seedState() {
+  return { users: USERS_INIT, hotels: HOTELS_INIT, sejours: SEJOURS_INIT, watchlist: WATCHLIST_INIT, journal: [], alerts: [], dirty: 0, lastSync: null };
+}
+
+function normalizeClientDb(d) {
+  if (!d || !Array.isArray(d.hotels)) return null;
   return {
-    ...seed,
-    ...d,
     users: hydrateUsers(d.users),
-    hotels: Array.isArray(d.hotels) && d.hotels.length ? d.hotels : HOTELS_INIT,
+    hotels: d.hotels.length ? d.hotels : HOTELS_INIT,
     sejours: Array.isArray(d.sejours) ? d.sejours : SEJOURS_INIT,
     watchlist: Array.isArray(d.watchlist) ? d.watchlist : WATCHLIST_INIT,
     journal: Array.isArray(d.journal) ? d.journal : [],
+    alerts: Array.isArray(d.alerts) ? d.alerts : [],
+    lastSync: d.lastSync || null,
+    dirty: Number(d.dirty) || 0,
   };
+}
+
+async function fetchDb() {
+  const res = await fetch(DB_API, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+async function putDb(data) {
+  const res = await fetch(DB_API, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ data }),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+}
+
+/* État initial : mémoire locale si présente, sinon jeu de démonstration */
+function initialState() {
+  const seed = seedState();
+  const n = normalizeClientDb(loadDB());
+  return n || seed;
 }
 
 function Shell() {
@@ -2336,40 +2363,126 @@ function Shell() {
   const [hotels, setHotels] = useState(boot.current.hotels);
   const [sejours, setSejours] = useState(boot.current.sejours);
   const [watchlist, setWatchlist] = useState(boot.current.watchlist);
-  const [alerts, setAlerts] = useState([]);
+  const [alerts, setAlerts] = useState(boot.current.alerts || []);
   const [journal, setJournal] = useState(boot.current.journal || []);
   const [user, setUser] = useState(null);
   const [lastSync, setLastSync] = useState(boot.current.lastSync || null);
+  const [serverOk, setServerOk] = useState(false);
   const saveTimer = useRef(null);
   const lastActivity = useRef(Date.now());
+  const applyingRemote = useRef(false);
+  const serverReady = useRef(false);
+  const pendingLocal = useRef(false);
+  const lastPulledDirty = useRef(Number(boot.current.dirty) || 0);
+  const dbRef = useRef({ users, hotels, sejours, watchlist, journal, alerts, lastSync });
+  dbRef.current = { users, hotels, sejours, watchlist, journal, alerts, lastSync };
 
-  useEffect(() => {
-    const d = loadDB();
-    if (!d) {
-      setUsers((prev) => hydrateUsers(prev));
-      return;
-    }
-    setUsers(hydrateUsers(d.users));
-    if (Array.isArray(d.hotels) && d.hotels.length) setHotels(d.hotels);
-    if (Array.isArray(d.sejours)) setSejours(d.sejours);
-    if (Array.isArray(d.watchlist)) setWatchlist(d.watchlist);
-    if (Array.isArray(d.journal)) setJournal(d.journal);
-    if (d.lastSync) setLastSync(d.lastSync);
+  const applyDb = useCallback((raw) => {
+    const n = normalizeClientDb(raw);
+    if (!n) return;
+    setUsers(n.users);
+    setHotels(n.hotels);
+    setSejours(n.sejours);
+    setWatchlist(n.watchlist);
+    setJournal(n.journal);
+    setAlerts(n.alerts);
+    if (n.lastSync) setLastSync(n.lastSync);
+    lastPulledDirty.current = n.dirty;
+    saveDB(n);
   }, []);
 
-  /* Auto-sauvegarde en mémoire locale (anti-rebond) à chaque changement */
+  const pushNow = useCallback(async () => {
+    const dirty = Date.now();
+    const data = { ...dbRef.current, dirty };
+    saveDB(data);
+    const j = await putDb(data);
+    const savedDirty = (j.data && j.data.dirty) || dirty;
+    lastPulledDirty.current = savedDirty;
+    setLastSync(now());
+    setServerOk(true);
+    pendingLocal.current = false;
+    return j;
+  }, []);
+
+  const pullNow = useCallback(async (uploadIfEmpty) => {
+    const j = await fetchDb();
+    if (j.data) {
+      applyingRemote.current = true;
+      applyDb(j.data);
+      setServerOk(true);
+      setLastSync(now());
+      return j.data;
+    }
+    if (uploadIfEmpty) await pushNow();
+    else setServerOk(true);
+    return null;
+  }, [applyDb, pushNow]);
+
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await pullNow(true);
+      } catch (e) {
+        if (!cancelled) setServerOk(false);
+      } finally {
+        serverReady.current = true;
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [pullNow]);
+
+  useEffect(() => {
+    const id = setInterval(async () => {
+      if (!serverReady.current || pendingLocal.current || applyingRemote.current) return;
+      try {
+        const j = await fetchDb();
+        const remoteDirty = j.data && Number(j.data.dirty);
+        if (!remoteDirty || remoteDirty === lastPulledDirty.current) {
+          setServerOk(true);
+          return;
+        }
+        applyingRemote.current = true;
+        applyDb(j.data);
+        setServerOk(true);
+        setLastSync(now());
+      } catch (e) {
+        setServerOk(false);
+      }
+    }, POLL_MS);
+    return () => clearInterval(id);
+  }, [applyDb]);
+
+  /* Auto-sauvegarde locale + envoi au serveur central */
+  useEffect(() => {
+    const snapshot = { users, hotels, sejours, watchlist, journal, alerts, lastSync, dirty: Date.now() };
+    saveDB(snapshot);
+    if (!serverReady.current || applyingRemote.current) return;
+    pendingLocal.current = true;
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      saveDB({ users, hotels, sejours, watchlist, journal, lastSync, dirty: Date.now() });
-    }, 400);
+      pushNow().catch(() => setServerOk(false));
+    }, 700);
     return () => clearTimeout(saveTimer.current);
-  }, [users, hotels, sejours, watchlist, journal, lastSync]);
+  }, [users, hotels, sejours, watchlist, journal, alerts, pushNow]);
 
-  const resetLocal = () => {
-    clearDB();
-    setUsers(USERS_INIT); setHotels(HOTELS_INIT); setSejours(SEJOURS_INIT);
-    setWatchlist(WATCHLIST_INIT); setJournal([]); setAlerts([]); setLastSync(null);
+  useEffect(() => {
+    applyingRemote.current = false;
+  });
+
+  const resetLocal = async () => {
+    try {
+      await pullNow(false);
+    } catch (e) {
+      setServerOk(false);
+    }
+  };
+
+  const resetServer = () => {
+    applyingRemote.current = false;
+    applyDb(seedState());
+    pendingLocal.current = true;
+    pushNow().catch(() => setServerOk(false));
   };
 
   const [toast, setToast] = useState(null);
@@ -2428,9 +2541,9 @@ function Shell() {
             <div style={{ fontFamily: disp, fontSize: 17, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: 800 }}>{t("app_title")} <span style={{ fontSize: 11, fontWeight: 600, color: C.goldSoft, letterSpacing: 0.5 }}>v{APP_VERSION}</span></div>
             <div style={{ fontSize: 11.5, color: "#9FB0C8" }}>{t("ministry")} — {roleLabel}</div>
           </div>
-          <span title={t("sync_local")} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: C.goldSoft, border: `1px solid ${C.navyLight}`, borderRadius: 20, padding: "3px 9px", textTransform: "uppercase", letterSpacing: 0.5 }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#3FBF6A", display: "inline-block" }} />
-            {t("sync_local")}
+          <span title={serverOk ? t("sync_server") : t("sync_local")} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: C.goldSoft, border: `1px solid ${C.navyLight}`, borderRadius: 20, padding: "3px 9px", textTransform: "uppercase", letterSpacing: 0.5 }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: serverOk ? "#3FBF6A" : C.amber, display: "inline-block" }} />
+            {serverOk ? t("sync_server") : t("sync_local")}
           </span>
           {(user.role === "POLICE" || user.role === "ADMIN") && <NotifBell alerts={alerts} hotels={hotels} onOpenAlerts={openAlertsPage} />}
           <button className="sigch-btn" title={t("set_open")} onClick={() => setSettingsOpen(true)} style={{ background: "none", border: `1px solid ${C.gold}`, borderRadius: 6, cursor: "pointer", padding: "7px 10px", fontSize: 16, lineHeight: 1, color: C.goldSoft }}>⚙</button>
@@ -2444,10 +2557,11 @@ function Shell() {
         {user.role === "HOTEL" && <HotelView user={user} hotels={hotels} users={users} setUsers={setUsers} sejours={sejours} setSejours={setSejours} watchlist={watchlist} addAlert={addAlert} log={log} />}
         {(user.role === "POLICE" || user.role === "ADMIN") && (
           <Console isAdmin={user.role === "ADMIN"} hotels={hotels} setHotels={setHotels} users={users} setUsers={setUsers}
-            sejours={sejours} watchlist={watchlist} setWatchlist={setWatchlist}
+            sejours={sejours} setSejours={setSejours} watchlist={watchlist} setWatchlist={setWatchlist}
             alerts={alerts} setAlerts={setAlerts} journal={journal} setJournal={setJournal} log={log} alertsJump={alertsJump}
-            lastSync={lastSync} setLastSync={setLastSync} resetLocal={resetLocal}
-            dbSnapshot={() => ({ users, hotels, sejours, watchlist, journal, lastSync })} />
+            lastSync={lastSync} setLastSync={setLastSync} resetLocal={resetLocal} resetServer={resetServer}
+            serverOk={serverOk} onSyncNow={() => pullNow(false)}
+            dbSnapshot={() => ({ ...dbRef.current, dirty: lastPulledDirty.current })} />
         )}
       </main>
       <footer style={{ textAlign: "center", padding: "14px 20px 26px", fontSize: 11, color: C.gray, position: "relative", zIndex: 1 }}>
