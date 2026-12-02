@@ -1025,7 +1025,7 @@ function usePaged(items, hay) {
 function ListBar({ q, setQ, page, setPage, pages, total, finder = true }) {
   const t = useT();
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+    <div className="sigch-listbar" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
       {finder && (
         <input className="sigch-input" style={{ ...inputStyle, flex: "1 1 200px", width: "auto" }} value={q} placeholder={t("pg_search")} onChange={(e) => setQ(e.target.value)} />
       )}
@@ -1100,8 +1100,8 @@ const Card = ({ children, style }) => (
 );
 
 const SectionTitle = ({ children, right }) => (
-  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
-    <h3 style={{ margin: 0, fontFamily: disp, fontSize: 16, letterSpacing: 1, textTransform: "uppercase", color: C.head }}>{children}</h3>
+  <div className="sigch-section-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, gap: 10, flexWrap: "wrap" }}>
+    <h3 className="sigch-section" style={{ margin: 0, fontFamily: disp, fontSize: 16, letterSpacing: 1, textTransform: "uppercase", color: C.head }}>{children}</h3>
     {right}
   </div>
 );
@@ -1523,7 +1523,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
   const statusColor = !status ? C.gray : status.kind === "ok" ? C.green : status.kind === "bad" ? C.red : status.kind === "ready" ? C.navy : C.gray;
 
   return (
-    <div style={{ border: `1px dashed ${C.gray}`, borderRadius: 6, padding: 14, background: C.blueSoft }}>
+    <div className="sigch-scan" style={{ border: `1px dashed ${C.gray}`, borderRadius: 6, padding: 14, background: C.blueSoft }}>
       <div style={{ border: `2px solid ${C.navy}`, borderRadius: 6, padding: 12, background: C.card, marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
           <span style={{ width: 10, height: 10, borderRadius: "50%", background: dot, display: "inline-block", flexShrink: 0 }} />
@@ -1537,7 +1537,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
           <input title={t("x50_url")} style={{ ...inputStyle, width: "100%", marginTop: 6, padding: "6px 8px", fontFamily: mono, fontSize: 11.5 }} value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} onBlur={saveUrl} />
         </details>
       </div>
-      <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head, marginBottom: 6 }}>{t("scan_title")}</div>
+      <div className="sigch-kicker" style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head, marginBottom: 6 }}>{t("scan_title")}</div>
       <div style={{ fontSize: 12, color: C.navy, marginBottom: 10 }}>{t("scan_live")}</div>
       <div className="sigch-scan-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <Btn kind="gold" onClick={scanNow} disabled={reading}>{reading ? t("scan_reading") : t("scan_btn")}</Btn>
@@ -1549,7 +1549,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
       {reading && <div style={{ color: C.navy, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{t("scan_reading")}</div>}
       {camErr && <div style={{ color: C.red, fontSize: 12, marginBottom: 8 }}>{camErr}</div>}
       {camOn && <video ref={videoRef} className="sigch-video" muted playsInline style={{ width: "100%", maxHeight: 260, borderRadius: 4, background: "#000", marginBottom: 8, objectFit: "contain" }} />}
-      {photo && <img src={photo} alt="scan" style={{ width: "100%", height: "auto", maxHeight: "70vh", objectFit: "contain", borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block", background: "#000" }} />}
+      {photo && <img className="sigch-shot" src={photo} alt="scan" style={{ width: "100%", height: "auto", maxHeight: "70vh", objectFit: "contain", borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block", background: "#000" }} />}
       {cardView && (
         <div style={{ fontSize: 14, lineHeight: 1.45, marginBottom: 8, overflowWrap: "anywhere" }}>
           {[
@@ -1571,12 +1571,12 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         <div className="sigch-readout" style={{ fontSize: 13, lineHeight: 1.4, color: C.navy, marginBottom: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{readout}</div>
       )}
       <div style={{ borderTop: `1px dashed ${C.gray}`, margin: "10px 0", paddingTop: 10 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 }}>{t("portrait_lbl")}</div>
-        <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <div className="sigch-kicker" style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 }}>{t("portrait_lbl")}</div>
+        <div className="sigch-portrait" style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div style={{ width: 86, height: 110, border: `2px solid ${C.navy}`, borderRadius: 4, background: C.card, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
             {portrait ? <img src={portrait} alt="portrait" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 10, color: C.gray, fontWeight: 700, letterSpacing: 1 }}>PHOTO</span>}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div className="sigch-portrait-actions" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <Btn small kind="ghost" onClick={() => { const video = videoRef.current; if (video && video.videoWidth) setPortrait(frameData(video)); else openCam(); }}>{t("portrait_cam")}</Btn>
             <Btn small kind="ghost" onClick={() => portraitFileRef.current && portraitFileRef.current.click()}>{t("portrait_imp")}</Btn>
             <input ref={portraitFileRef} type="file" accept="image/*" onChange={onPortraitFile} style={{ display: "none" }} />
@@ -1584,7 +1584,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
           </div>
         </div>
       </div>
-      <div style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, margin: "6px 0 4px" }}>{t("mrz_label")}</div>
+      <div className="sigch-kicker" style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, margin: "6px 0 4px" }}>{t("mrz_label")}</div>
       <textarea value={mrz} onChange={onMrzChange} rows={3} spellCheck={false}
         placeholder={"P<CAFKOSSI<<JEAN<BAPTISTE<<<<<<<<<<<<<<<<<<<\nCA12345672CAF8503127M3101012<<<<<<<<<<<<<<06"}
         style={{ ...inputStyle, width: "100%", maxWidth: "100%", boxSizing: "border-box", fontFamily: mono, fontSize: 12.5, letterSpacing: 0.4, background: "#0E1728", color: C.goldSoft, border: "none", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }} />
@@ -1619,8 +1619,8 @@ function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog, b
       {browse && <ListBar q={list.q} setQ={list.setQ} page={list.page} setPage={list.setPage} pages={list.pages} total={list.total} finder={finder} />}
       {browse && list.total === 0 && <div style={{ color: C.gray, fontSize: 13, padding: "12px 0" }}>{t("pg_empty")}</div>}
       {(!browse || list.total > 0) && (
-      <div style={{ overflowX: "auto" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <div className="sigch-guests">
+      <table className="sigch-table" style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr>
             <th style={th}>{t("t_identity")}</th>
@@ -1642,26 +1642,26 @@ function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog, b
             const h = hotels.find((x) => x.id === s.hotelId);
             return (
               <tr key={s.id} className="sigch-row" style={{ background: s.signale ? C.redSoft : "transparent" }}>
-                <td style={td}>
+                <td className="sigch-guest-name" style={td}>
                   <strong>{s.nom}</strong> {s.prenom}
                   <div style={{ fontSize: 11, color: C.gray }}>{s.sexe || "—"} · {t("born_on")} {fmtD(s.dateNaissance)}</div>
                   {(s.telephone || s.email) && (
                     <div style={{ fontSize: 11, color: C.gray }}>{[s.telephone, s.email].filter(Boolean).join(" · ")}</div>
                   )}
                 </td>
-                <td style={{ ...td, fontFamily: mono, fontSize: 12.5 }}>{s.typeDoc}<br />{s.numDoc}</td>
-                <td style={td} title={(COUNTRIES.find((c) => c[1] === s.nationalite) || [])[0] ? countryName(COUNTRIES.find((c) => c[1] === s.nationalite)[0], "fr") : ""}>{s.nationalite || "—"}</td>
-                {showHotel && <td style={td}>{h ? h.nom : "—"}<div style={{ fontSize: 11, color: C.gray }}>{h ? h.ville : ""}</div></td>}
-                <td style={td}>{s.chambre}</td>
-                <td style={td}>{fmtDT(s.entree)}</td>
-                {showExit && <td style={td}>{fmtDT(s.sortie)}</td>}
-                <td style={td}>{s.provenance || "—"} → {s.destination || "—"}</td>
-                <td style={td}>
+                <td data-label={t("t_doc")} style={{ ...td, fontFamily: mono, fontSize: 12.5 }}>{s.typeDoc}<br />{s.numDoc}</td>
+                <td data-label={t("t_nat")} style={td} title={(COUNTRIES.find((c) => c[1] === s.nationalite) || [])[0] ? countryName(COUNTRIES.find((c) => c[1] === s.nationalite)[0], "fr") : ""}>{s.nationalite || "—"}</td>
+                {showHotel && <td data-label={t("t_hotel")} style={td}>{h ? h.nom : "—"}<div style={{ fontSize: 11, color: C.gray }}>{h ? h.ville : ""}</div></td>}
+                <td data-label={t("t_room")} style={td}>{s.chambre}</td>
+                <td data-label={t("t_in")} style={td}>{fmtDT(s.entree)}</td>
+                {showExit && <td data-label={t("t_out")} style={td}>{fmtDT(s.sortie)}</td>}
+                <td data-label={t("t_route")} style={td}>{s.provenance || "—"} → {s.destination || "—"}</td>
+                <td data-label={t("t_status")} style={td}>
                   {s.signale ? <Badge bg={C.red} fg="#fff">{t("status_flag")}</Badge> : s.sortie ? <Badge bg={C.line} fg={C.gray}>{t("status_out")}</Badge> : <Badge bg={C.greenSoft} fg={C.green}>{t("status_present")}</Badge>}
                 </td>
-                <td style={td}><Btn small kind="ghost" onClick={() => { exportFiche(s, h); if (onLog) onLog(`Export fiche individuelle : ${s.nom} ${s.prenom} (${s.numDoc})`, "EXPORT"); }}>{t("b_fiche")}</Btn></td>
-                {extra && <td style={td}>{extra(s)}</td>}
-                {action && <td style={td}>{!s.sortie && action(s)}</td>}
+                <td className="sigch-guest-actions" style={td}><Btn small kind="ghost" onClick={() => { exportFiche(s, h); if (onLog) onLog(`Export fiche individuelle : ${s.nom} ${s.prenom} (${s.numDoc})`, "EXPORT"); }}>{t("b_fiche")}</Btn></td>
+                {extra && <td className="sigch-guest-actions" style={td}>{extra(s)}</td>}
+                {action && <td className="sigch-guest-actions" style={td}>{!s.sortie && action(s)}</td>}
               </tr>
             );
           })}
@@ -2869,7 +2869,7 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
       <SettingsPanel open={setOpen} onClose={() => setSetOpen(false)} />
       <div style={{ width: 430, maxWidth: "100%", position: "relative", zIndex: 1 }}>
         <div style={{ textAlign: "center", marginBottom: 22 }}>
-          <div style={{ color: "#fff", fontFamily: disp, fontSize: 17, letterSpacing: 3.5, textTransform: "uppercase", fontWeight: 800, marginBottom: 12 }}>{t("republic")}</div>
+          <div className="sigch-republic" style={{ color: "#fff", fontFamily: disp, fontSize: 17, letterSpacing: 3.5, textTransform: "uppercase", fontWeight: 800, marginBottom: 12 }}>{t("republic")}</div>
           <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
             <ArmoiriesRCA size={92} />
           </div>
@@ -3164,20 +3164,22 @@ function Shell() {
       <Filigrane opacity={0.045} />
       <header style={{ background: C.navy, color: "#fff", borderBottom: `3px solid ${C.gold}`, position: "relative", zIndex: 40 }}>
         <div className="sigch-head" style={{ maxWidth: 1200, margin: "0 auto", padding: "10px 20px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-          <ArmoiriesRCA size={48} />
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="sigch-crest"><ArmoiriesRCA size={48} /></div>
+          <div className="sigch-brand-wrap" style={{ flex: "1 1 220px", minWidth: 0 }}>
             <div className="sigch-brand" style={{ fontFamily: disp, fontSize: 17, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: 800 }}>{t("app_title")} <span style={{ fontSize: 11, fontWeight: 600, color: C.goldSoft, letterSpacing: 0.5 }}>v{APP_VERSION}</span></div>
-            <div style={{ fontSize: 11.5, color: "#9FB0C8" }}>{t("ministry")} — {roleLabel}</div>
+            <div className="sigch-role" style={{ fontSize: 11.5, color: "#9FB0C8" }}>{t("ministry")} — {roleLabel}</div>
           </div>
-          <span title={serverOk ? t("sync_server") : t("sync_local")} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: C.goldSoft, border: `1px solid ${C.navyLight}`, borderRadius: 20, padding: "3px 9px", textTransform: "uppercase", letterSpacing: 0.5 }}>
-            <span style={{ width: 7, height: 7, borderRadius: "50%", background: serverOk ? "#3FBF6A" : C.amber, display: "inline-block" }} />
-            {serverOk ? t("sync_server") : t("sync_local")}
-          </span>
-          {(user.role === "POLICE" || user.role === "ADMIN") && <NotifBell alerts={alerts} hotels={hotels} onOpenAlerts={openAlertsPage} />}
-          <button className="sigch-btn" title={t("set_open")} onClick={() => setSettingsOpen(true)} style={{ background: "none", border: `1px solid ${C.gold}`, borderRadius: 6, cursor: "pointer", padding: "7px 10px", fontSize: 16, lineHeight: 1, color: C.goldSoft }}>⚙</button>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 13, fontWeight: 700 }}>{user.nom}</div>
-            <button onClick={() => logout("Déconnexion")} style={{ background: "none", border: "none", color: C.goldSoft, cursor: "pointer", fontSize: 12, padding: 0, textDecoration: "underline" }}>{t("logout")}</button>
+          <div className="sigch-head-tools">
+            <span className="sigch-sync" title={serverOk ? t("sync_server") : t("sync_local")} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: C.goldSoft, border: `1px solid ${C.navyLight}`, borderRadius: 20, padding: "3px 9px", textTransform: "uppercase", letterSpacing: 0.5 }}>
+              <span style={{ width: 7, height: 7, borderRadius: "50%", background: serverOk ? "#3FBF6A" : C.amber, display: "inline-block" }} />
+              {serverOk ? t("sync_server") : t("sync_local")}
+            </span>
+            <div className="sigch-user" style={{ textAlign: "right" }}>
+              <div className="sigch-user-name" style={{ fontSize: 13, fontWeight: 700 }}>{user.nom}</div>
+              <button onClick={() => logout("Déconnexion")} style={{ background: "none", border: "none", color: C.goldSoft, cursor: "pointer", fontSize: 12, padding: 0, textDecoration: "underline" }}>{t("logout")}</button>
+            </div>
+            {(user.role === "POLICE" || user.role === "ADMIN") && <NotifBell alerts={alerts} hotels={hotels} onOpenAlerts={openAlertsPage} />}
+            <button className="sigch-btn sigch-gear" title={t("set_open")} onClick={() => setSettingsOpen(true)} style={{ background: "none", border: `1px solid ${C.gold}`, borderRadius: 6, cursor: "pointer", padding: "7px 10px", fontSize: 16, lineHeight: 1, color: C.goldSoft }}>⚙</button>
           </div>
         </div>
       </header>
@@ -3192,7 +3194,7 @@ function Shell() {
             dbSnapshot={() => ({ ...dbRef.current, dirty: lastPulledDirty.current })} />
         )}
       </main>
-      <footer style={{ textAlign: "center", padding: "14px 20px 26px", fontSize: 11, color: C.gray, position: "relative", zIndex: 1 }}>
+      <footer className="sigch-foot" style={{ textAlign: "center", padding: "14px 20px 26px", fontSize: 11, color: C.gray, position: "relative", zIndex: 1 }}>
         <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><LangSwitch /></div>
         {t("footer")} · v{APP_VERSION}
       </footer>

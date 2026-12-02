@@ -42,6 +42,31 @@ textarea {
   padding-top: calc(10px + env(safe-area-inset-top));
 }
 
+.sigch-head-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sigch-kicker,
+.sigch-section,
+.sigch-brand,
+.sigch-login-title,
+.sigch-republic {
+  text-wrap: balance;
+  line-height: 1.25;
+}
+
+.sigch-foot {
+  overflow-wrap: anywhere;
+  padding-bottom: calc(26px + env(safe-area-inset-bottom));
+}
+
+.sigch-guests {
+  overflow-x: auto;
+}
+
 @media (hover: none) {
   .sigch-btn:hover:not(:disabled) {
     transform: none;
@@ -79,9 +104,20 @@ textarea {
     letter-spacing: 0.4px !important;
   }
 
+  .sigch-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
   .sigch-tabs .sigch-tab {
-    flex: 1 1 calc(50% - 8px);
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
     text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+    text-wrap: balance;
   }
 
   .sigch-scan-actions {
@@ -100,6 +136,69 @@ textarea {
   .sigch-login-title {
     font-size: 20px !important;
     letter-spacing: 0.4px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .sigch-guests {
+    overflow: visible;
+  }
+
+  .sigch-table thead {
+    display: none;
+  }
+
+  .sigch-table,
+  .sigch-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .sigch-table tr {
+    display: block;
+    border: 1px solid #d7deea;
+    border-radius: 8px;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+  }
+
+  .sigch-table td {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    justify-items: start;
+    width: auto !important;
+    border: none !important;
+    padding: 3px 0 !important;
+  }
+
+  .sigch-table td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #667085;
+    padding-top: 2px;
+  }
+
+  .sigch-table td.sigch-guest-name {
+    display: block;
+    padding-bottom: 6px !important;
+    font-size: 15px;
+  }
+
+  .sigch-table td.sigch-guest-name::before,
+  .sigch-table td.sigch-guest-actions::before {
+    content: none;
+  }
+
+  .sigch-table td.sigch-guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
   }
 }
 
@@ -136,5 +235,185 @@ textarea {
 
   .sigch-phone select {
     width: 100% !important;
+  }
+
+  .sigch-head {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center !important;
+    column-gap: 10px !important;
+    row-gap: 8px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-bottom: 12px !important;
+  }
+
+  .sigch-crest {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .sigch-crest img {
+    width: 42px !important;
+  }
+
+  .sigch-brand-wrap {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .sigch-brand {
+    font-size: 15px !important;
+    letter-spacing: 0 !important;
+  }
+
+  .sigch-role {
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .sigch-head-tools {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .sigch-sync {
+    flex: 1 0 100%;
+    white-space: nowrap;
+  }
+
+  .sigch-user {
+    min-width: 0;
+    flex: 1 1 auto;
+    margin-left: 0;
+    text-align: left !important;
+  }
+
+  .sigch-user-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sigch-gear {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sigch-tabs {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sigch-section {
+    font-size: 15px !important;
+    letter-spacing: 0.3px !important;
+  }
+
+  .sigch-kicker {
+    letter-spacing: 0.2px !important;
+  }
+
+  .sigch-scan {
+    padding: 10px !important;
+  }
+
+  .sigch-shot {
+    max-height: 46vh !important;
+  }
+
+  .sigch-portrait-actions {
+    flex: 1 1 140px;
+  }
+
+  .sigch-portrait-actions .sigch-btn {
+    width: 100%;
+  }
+
+  .sigch-listbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .sigch-listbar input {
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .sigch-guests {
+    overflow: visible !important;
+  }
+
+  .sigch-table thead {
+    display: none;
+  }
+
+  .sigch-table,
+  .sigch-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .sigch-table tr {
+    display: block;
+    border: 1px solid #d7deea;
+    border-radius: 8px;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+  }
+
+  .sigch-table td {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+    justify-items: start;
+    width: auto !important;
+    border: none !important;
+    padding: 3px 0 !important;
+  }
+
+  .sigch-table td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #667085;
+    padding-top: 2px;
+  }
+
+  .sigch-table td.sigch-guest-name {
+    display: block;
+    padding-bottom: 6px !important;
+    font-size: 15px;
+  }
+
+  .sigch-table td.sigch-guest-name::before,
+  .sigch-table td.sigch-guest-actions::before {
+    content: none;
+  }
+
+  .sigch-table td.sigch-guest-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .sigch-login {
+    align-items: flex-start !important;
+    padding: 16px 14px calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .sigch-republic {
+    letter-spacing: 1px !important;
+    font-size: 14px !important;
+  }
+
+  .sigch-foot {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
   }
 }
