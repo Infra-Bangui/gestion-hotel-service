@@ -336,6 +336,21 @@ const TR = {
   r_admin:       { fr: "ADMIN", en: "ADMIN", ru: "АДМИН" },
   /* Notices */
   n_required:    { fr: "Champs obligatoires manquants : nom, prénom, n° de document et chambre.", en: "Missing required fields: surname, given name, document No. and room.", ru: "Не заполнены обязательные поля: фамилия, имя, № документа и номер." },
+  rx_nom:        { fr: "Lettres, espaces, tirets ou apostrophes uniquement.", en: "Letters, spaces, hyphens or apostrophes only.", ru: "Только буквы, пробелы, дефисы или апострофы." },
+  rx_personne:   { fr: "Nom : lettres, espaces, tirets ou apostrophes.", en: "Name: letters, spaces, hyphens or apostrophes.", ru: "Имя: буквы, пробелы, дефисы или апострофы." },
+  rx_doc:        { fr: "N° de document : 4 à 24 lettres ou chiffres.", en: "Document No.: 4 to 24 letters or digits.", ru: "№ документа: от 4 до 24 букв или цифр." },
+  rx_tel:        { fr: "Téléphone : chiffres, espaces, + éventuel au début.", en: "Phone: digits, spaces, optional leading +.", ru: "Телефон: цифры, пробелы, + в начале по желанию." },
+  rx_telLocal:   { fr: "Téléphone : au moins 8 chiffres, espaces autorisés.", en: "Phone: at least 8 digits, spaces allowed.", ru: "Телефон: не менее 8 цифр, пробелы допустимы." },
+  rx_email:      { fr: "Adresse e-mail invalide.", en: "Invalid e-mail address.", ru: "Неверный адрес электронной почты." },
+  rx_chambre:    { fr: "Chambre : 1 à 4 chiffres, lettre finale possible.", en: "Room: 1 to 4 digits, optional final letter.", ru: "Номер: от 1 до 4 цифр, буква в конце возможна." },
+  rx_rooms:      { fr: "Nombre de chambres : entier de 1 à 9999.", en: "Room count: an integer from 1 to 9999.", ru: "Число номеров: целое от 1 до 9999." },
+  rx_login:      { fr: "Identifiant : 2 à 32 caractères, lettres, chiffres, un espace entre deux mots.", en: "Username: 2 to 32 characters, letters, digits, one space between words.", ru: "Логин: от 2 до 32 знаков, буквы, цифры, один пробел между словами." },
+  rx_pass:       { fr: "Mot de passe : 2 à 64 caractères, sans espace.", en: "Password: 2 to 64 characters, no spaces.", ru: "Пароль: от 2 до 64 знаков, без пробелов." },
+  rx_hotel:      { fr: "Nom d'établissement : lettres, chiffres, espaces, tirets ou apostrophes.", en: "Hotel name: letters, digits, spaces, hyphens or apostrophes.", ru: "Название: буквы, цифры, пробелы, дефисы или апострофы." },
+  rx_lieu:       { fr: "Lieu : lettres, chiffres et ponctuation simple uniquement.", en: "Place: letters, digits and simple punctuation only.", ru: "Место: только буквы, цифры и простая пунктуация." },
+  rx_texte:      { fr: "Texte : lettres, chiffres et ponctuation simple uniquement.", en: "Text: letters, digits and simple punctuation only.", ru: "Текст: только буквы, цифры и простая пунктуация." },
+  rx_affiche:    { fr: "Nom : lettres, chiffres et ponctuation simple uniquement.", en: "Name: letters, digits and simple punctuation only.", ru: "Имя: только буквы, цифры и простая пунктуация." },
+  rx_nat:        { fr: "Nationalité : code de 2 ou 3 lettres.", en: "Nationality: a 2- or 3-letter code.", ru: "Гражданство: код из 2 или 3 букв." },
   n_hreq:        { fr: "Le nom de l'hôtel et la ville sont obligatoires.", en: "Hotel name and city are required.", ru: "Название гостиницы и город обязательны." },
   n_hacct:       { fr: "Créez un identifiant et un mot de passe pour la réception de l'hôtel.", en: "Create a username and password for the front desk.", ru: "Создайте логин и пароль для ресепшн." },
   n_hok:         { fr: " raccordé. La réception peut se connecter avec l'identifiant « ", en: " connected. Front desk can sign in with username “", ru: " подключена. Ресепшн входит под логином «" },
@@ -634,6 +649,33 @@ const codeVerif = (r) => {
   return h.toString(16).toUpperCase().padStart(8, "0");
 };
 const norm = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/* Contrôles de saisie. Les motifs couvrent les fiches déjà en base (accents, « sam hotel », +236…). */
+const RX = {
+  nom: /^[\p{L}][\p{L}'’ .-]{0,59}$/u,
+  personne: /^[\p{L}][\p{L}'’ .-]{1,79}$/u,
+  doc: /^[A-Za-z0-9][A-Za-z0-9-]{3,23}$/,
+  tel: /^\+?[0-9][0-9 ]{6,18}$/,
+  telLocal: /^[0-9][0-9 ]{7,16}$/,
+  email: /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,
+  chambre: /^[0-9]{1,4}[A-Za-z]?$/,
+  rooms: /^[1-9][0-9]{0,3}$/,
+  login: /^[A-Za-z0-9](?:[A-Za-z0-9]| [A-Za-z0-9]){1,31}$/,
+  pass: /^[^\s]{2,64}$/,
+  hotel: /^[\p{L}0-9][\p{L}0-9 '’.-]{1,80}$/u,
+  lieu: /^[\p{L}0-9][\p{L}0-9 '’.,()/:—-]{0,120}$/u,
+  texte: /^[\p{L}0-9][\p{L}0-9 '’.,;:()°/—-]{0,180}$/u,
+  affiche: /^[\p{L}0-9][\p{L}0-9 '’.,()/:—-]{1,80}$/u,
+  nat: /^[A-Za-z]{2,3}$/,
+};
+
+function badFormat(pairs) {
+  for (const [kind, value] of pairs) {
+    const v = String(value ?? "").trim();
+    if (v && !RX[kind].test(v)) return "rx_" + kind;
+  }
+  return "";
+}
 
 /* ---------------- Référentiel pays : ISO alpha-2 / alpha-3 (passeports & MRZ) / indicatif téléphonique ---------------- */
 
@@ -948,6 +990,30 @@ const Field = ({ label, children, span }) => (
     {children}
   </label>
 );
+
+function VInput({ kind, value, onChange, style, placeholder, type, disabled, list, autoComplete }) {
+  const t = useT();
+  const v = String(value ?? "");
+  const bad = v.trim() !== "" && !RX[kind].test(v.trim());
+  return (
+    <>
+      <input
+        className="sigch-input"
+        type={type || "text"}
+        list={list}
+        autoComplete={autoComplete}
+        value={value ?? ""}
+        disabled={disabled}
+        placeholder={placeholder}
+        title={t("rx_" + kind)}
+        aria-invalid={bad || undefined}
+        onChange={onChange}
+        style={{ ...(style || inputStyle), border: `1px solid ${bad ? C.red : C.line}` }}
+      />
+      {bad && <span style={{ color: C.red, fontSize: 11, fontWeight: 700, lineHeight: 1.3 }}>{t("rx_" + kind)}</span>}
+    </>
+  );
+}
 
 const inputStyle = {};
 Object.defineProperties(inputStyle, {
@@ -1313,8 +1379,10 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
   const receps = users.filter((u) => u.role === "HOTEL" && u.hotelId === hotel.id);
   const addRecep = () => {
     if (!rForm.login || !rForm.pass || !rForm.nom) { setRNotice({ ok: false, t: t("u_need") }); return; }
+    const fmt = badFormat([["affiche", rForm.nom], ["login", rForm.login], ["pass", rForm.pass]]);
+    if (fmt) { setRNotice({ ok: false, t: t(fmt) }); return; }
     if (users.some((u) => u.login === rForm.login.trim())) { setRNotice({ ok: false, t: t("u_exists") }); return; }
-    const u = { id: uid("U"), login: rForm.login.trim(), pass: rForm.pass, role: "HOTEL", nom: rForm.nom, hotelId: hotel.id, creePar: user.login };
+    const u = { id: uid("U"), login: rForm.login.trim(), pass: rForm.pass, role: "HOTEL", nom: rForm.nom.trim(), hotelId: hotel.id, creePar: user.login };
     setUsers((p) => [...p, u]);
     log(`Compte réceptionniste créé : ${u.login} (${u.nom}) — ${hotel.nom}`, "COMPTE");
     setRNotice({ ok: true, t: t("rc_created") + u.login });
@@ -1337,8 +1405,14 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
 
   const submit = () => {
     if (!form.nom || !form.prenom || !form.numDoc || !form.chambre) { setNotice({ kind: "err", t: t("n_required") }); return; }
+    const fmt = badFormat([
+      ["nom", form.nom], ["nom", form.prenom], ["doc", form.numDoc], ["chambre", form.chambre],
+      ["telLocal", form.telephone], ["email", form.email], ["texte", form.motif],
+      ["lieu", form.provenance], ["lieu", form.destination],
+    ]);
+    if (fmt) { setNotice({ kind: "err", t: t(fmt) }); return; }
     const { telPrefix, ...rest } = form;
-    const s = { id: uid("S"), fiche: numFiche(), hotelId: hotel.id, ...rest, nom: form.nom.toUpperCase(), motif: (form.motif || "").trim(), telephone: form.telephone ? "+" + telPrefix + " " + form.telephone : "", entree: now(), sortie: null, photo, portrait, signale: false };
+    const s = { id: uid("S"), fiche: numFiche(), hotelId: hotel.id, ...rest, nom: form.nom.trim().toUpperCase(), prenom: form.prenom.trim(), numDoc: form.numDoc.trim(), chambre: form.chambre.trim(), email: (form.email || "").trim(), provenance: (form.provenance || "").trim(), destination: (form.destination || "").trim(), motif: (form.motif || "").trim(), telephone: form.telephone ? "+" + telPrefix + " " + form.telephone.trim() : "", entree: now(), sortie: null, photo, portrait, signale: false };
     const hit = checkWatch(s);
     if (hit) {
       s.signale = true;
@@ -1373,8 +1447,8 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
             <div onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); } }}>
             <SectionTitle>{t("card_title")}</SectionTitle>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={form.nom} onChange={set("nom")} /></Field>
-              <Field label={t("f_prenom")}><input className="sigch-input" style={inputStyle} value={form.prenom} onChange={set("prenom")} /></Field>
+              <Field label={t("f_nom")}><VInput kind="nom" value={form.nom} onChange={set("nom")} /></Field>
+              <Field label={t("f_prenom")}><VInput kind="nom" value={form.prenom} onChange={set("prenom")} /></Field>
               <Field label={t("f_sexe")}>
                 <select className="sigch-input" style={inputStyle} value={form.sexe} onChange={set("sexe")}>
                   <option value="">—</option><option value="M">{t("sexe_m")}</option><option value="F">{t("sexe_f")}</option>
@@ -1394,17 +1468,17 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
                   <option value="AUTRE">{t("doc_autre")}</option>
                 </select>
               </Field>
-              <Field label={t("f_numdoc")} span={2}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono, letterSpacing: 1 }} value={form.numDoc} onChange={set("numDoc")} /></Field>
+              <Field label={t("f_numdoc")} span={2}><VInput kind="doc" value={form.numDoc} onChange={set("numDoc")} style={{ ...inputStyle, fontFamily: mono, letterSpacing: 1 }} /></Field>
               <Field label={t("f_tel")}>
                 <div style={{ display: "flex", gap: 6 }}>
                   <select style={{ ...inputStyle, width: 130, flex: "0 0 auto", fontFamily: mono, fontSize: 12.5 }} value={form.telPrefix} onChange={set("telPrefix")}>
                     {countryOpts.map((c) => <option key={c.a3} value={c.dial}>{c.a2} +{c.dial}</option>)}
                   </select>
-                  <input type="tel" style={inputStyle} placeholder="72 00 00 00" value={form.telephone} onChange={set("telephone")} />
+                  <VInput kind="telLocal" type="tel" placeholder="72 00 00 00" value={form.telephone} onChange={set("telephone")} />
                 </div>
               </Field>
-              <Field label={t("f_email")}><input type="email" style={inputStyle} placeholder="nom@exemple.com" value={form.email} onChange={set("email")} /></Field>
-              <Field label={t("f_room")}><input className="sigch-input" style={inputStyle} value={form.chambre} onChange={set("chambre")} /></Field>
+              <Field label={t("f_email")}><VInput kind="email" type="email" placeholder="nom@exemple.com" value={form.email} onChange={set("email")} /></Field>
+              <Field label={t("f_room")}><VInput kind="chambre" value={form.chambre} onChange={set("chambre")} /></Field>
               <Field label={t("f_motif")}>
                 <select className="sigch-input" style={inputStyle} value={MOTIFS.some(([m]) => m === form.motif) ? form.motif : (form.motif ? "__autre__" : "")} onChange={(e) => setForm({ ...form, motif: e.target.value === "__autre__" ? " " : e.target.value })}>
                   <option value="">—</option>
@@ -1414,17 +1488,17 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
               </Field>
               {!MOTIFS.some(([m]) => m === form.motif) && form.motif !== "" && (
                 <Field label={t("m_autre")} span={2}>
-                  <input className="sigch-input" style={inputStyle} placeholder={t("m_precisez")} value={form.motif.trim() === "" ? "" : form.motif} onChange={set("motif")} />
+                  <VInput kind="texte" placeholder={t("m_precisez")} value={form.motif.trim() === "" ? "" : form.motif} onChange={set("motif")} />
                 </Field>
               )}
               <Field label={t("f_prov")}>
                 <>
-                  <input className="sigch-input" style={inputStyle} list="lieux-suggestions" value={form.provenance} onChange={set("provenance")} />
+                  <VInput kind="lieu" list="lieux-suggestions" value={form.provenance} onChange={set("provenance")} />
                 </>
               </Field>
               <Field label={t("f_dest")}>
                 <>
-                  <input className="sigch-input" style={inputStyle} list="lieux-suggestions" value={form.destination} onChange={set("destination")} />
+                  <VInput kind="lieu" list="lieux-suggestions" value={form.destination} onChange={set("destination")} />
                   <datalist id="lieux-suggestions">
                     {lieux.map((l) => <option key={l} value={l} />)}
                   </datalist>
@@ -1467,9 +1541,9 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
           <Card>
             <SectionTitle>{t("rc_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
-              <Field label={t("u_fullname")}><input className="sigch-input" style={inputStyle} value={rForm.nom} onChange={(e) => setRForm({ ...rForm, nom: e.target.value })} /></Field>
-              <Field label={t("login_id")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={rForm.login} onChange={(e) => setRForm({ ...rForm, login: e.target.value })} /></Field>
-              <Field label={t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={rForm.pass} onChange={(e) => setRForm({ ...rForm, pass: e.target.value })} /></Field>
+              <Field label={t("u_fullname")}><VInput kind="affiche" value={rForm.nom} onChange={(e) => setRForm({ ...rForm, nom: e.target.value })} /></Field>
+              <Field label={t("login_id")}><VInput kind="login" value={rForm.login} onChange={(e) => setRForm({ ...rForm, login: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
+              <Field label={t("login_pass")}><VInput kind="pass" value={rForm.pass} onChange={(e) => setRForm({ ...rForm, pass: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
               <Btn onClick={addRecep}>{t("b_create")}</Btn>
               {rNotice && (
                 <div style={{ borderRadius: 4, padding: "10px 12px", fontSize: 12.5, fontWeight: 600, background: rNotice.ok ? C.greenSoft : C.redSoft, color: rNotice.ok ? C.green : C.red }}>{rNotice.t}</div>
@@ -1601,29 +1675,33 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
 
   const addWatch = () => {
     if (!wForm.nom) return;
+    const fmt = badFormat([["nom", wForm.nom], ["nom", wForm.prenom], ["doc", wForm.numDoc], ["texte", wForm.motif]]);
+    if (fmt) return;
     if (wForm.id) {
-      const w = { ...wForm, nom: wForm.nom.toUpperCase() };
+      const w = { ...wForm, nom: wForm.nom.trim().toUpperCase(), prenom: (wForm.prenom || "").trim(), numDoc: (wForm.numDoc || "").trim(), motif: (wForm.motif || "").trim() };
       setWatchlist((p) => p.map((x) => (x.id === w.id ? { ...x, ...w } : x)));
       log(`Signalement modifié : ${w.nom} ${w.prenom} (${w.niveau})`, "FICHIER");
       setWForm(W0);
       return;
     }
-    const w = { id: uid("W"), ...wForm, nom: wForm.nom.toUpperCase(), ajoutePar: isAdmin ? "Administration" : "Police Nationale", date: now() };
+    const w = { id: uid("W"), ...wForm, nom: wForm.nom.trim().toUpperCase(), prenom: (wForm.prenom || "").trim(), numDoc: (wForm.numDoc || "").trim(), motif: (wForm.motif || "").trim(), ajoutePar: isAdmin ? "Administration" : "Police Nationale", date: now() };
     setWatchlist((p) => [w, ...p]);
     log(`Personne ajoutée au fichier des signalés : ${w.nom} ${w.prenom} (${w.niveau})`, "FICHIER");
     setWForm(W0);
   };
 
   const saveHotel = () => {
+    const fmt = badFormat([["hotel", hForm.nom], ["lieu", hForm.quartier], ["tel", hForm.tel], ["rooms", hForm.chambres], ["login", hForm.login], ["pass", hForm.pass]]);
+    if (fmt) { setHNotice({ ok: false, t: t(fmt) }); return; }
     if (!hForm.nom || !hForm.ville) { setHNotice({ ok: false, t: t("n_hreq") }); return; }
-    const fields = { nom: hForm.nom, prefecture: hForm.prefecture, ville: hForm.ville, quartier: hForm.quartier, tel: hForm.tel, chambres: parseInt(hForm.chambres || "0", 10) };
+    const fields = { nom: hForm.nom.trim(), prefecture: hForm.prefecture, ville: hForm.ville, quartier: (hForm.quartier || "").trim(), tel: (hForm.tel || "").trim(), chambres: parseInt(hForm.chambres || "0", 10) };
     if (hForm.id) {
       const account = users.find((u) => u.role === "HOTEL" && u.hotelId === hForm.id);
       const login = hForm.login.trim();
       if (login && users.some((u) => u.id !== (account && account.id) && normLogin(u.login) === normLogin(login))) { setHNotice({ ok: false, t: t("u_exists") }); return; }
       setHotels((p) => p.map((x) => (x.id === hForm.id ? { ...x, ...fields } : x)));
       if (account && (login || hForm.pass)) {
-        setUsers((p) => p.map((u) => (u.id === account.id ? { ...u, login: login || u.login, pass: hForm.pass || u.pass, nom: `Réception ${fields.nom}` } : u)));
+        setUsers((p) => p.map((u) => (u.id === account.id ? { ...u, login: login || u.login, pass: hForm.pass.trim() || u.pass, nom: `Réception ${fields.nom}` } : u)));
       }
       log(`Établissement modifié : ${fields.nom} (${fields.ville})`, "ADMIN");
       setHNotice({ ok: true, t: t("h_saved") });
@@ -1633,7 +1711,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
     if (!hForm.login || !hForm.pass) { setHNotice({ ok: false, t: t("n_hacct") }); return; }
     if (users.some((u) => normLogin(u.login) === normLogin(hForm.login))) { setHNotice({ ok: false, t: t("u_exists") }); return; }
     const h = { id: uid("H"), ...fields, actif: true };
-    const u = { id: uid("U"), login: hForm.login.trim(), pass: hForm.pass, role: "HOTEL", nom: `Réception ${h.nom}`, hotelId: h.id };
+    const u = { id: uid("U"), login: hForm.login.trim(), pass: hForm.pass.trim(), role: "HOTEL", nom: `Réception ${h.nom}`, hotelId: h.id };
     setHotels((p) => [...p, h]);
     setUsers((p) => [...p, u]);
     log(`Établissement raccordé : ${h.nom} (${h.ville}) — compte réception « ${u.login} » créé`, "ADMIN");
@@ -1655,16 +1733,18 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   }, [tab, hForm.id]);
 
   const saveUser = () => {
+    const fmt = badFormat([["affiche", uForm.nom], ["login", uForm.login], ["pass", uForm.pass]]);
+    if (fmt) { setUNotice({ ok: false, t: t(fmt) }); return; }
     if (!uForm.login || !uForm.nom || (!uForm.id && !uForm.pass)) { setUNotice({ ok: false, t: t("u_need") }); return; }
     if (users.some((u) => u.id !== uForm.id && normLogin(u.login) === normLogin(uForm.login))) { setUNotice({ ok: false, t: t("u_exists") }); return; }
     if (uForm.role === "HOTEL" && !uForm.hotelId) { setUNotice({ ok: false, t: t("u_needhotel") }); return; }
     if (uForm.role === "POLICE" && !uForm.dept) { setUNotice({ ok: false, t: t("u_needdept") }); return; }
-    const fields = { login: uForm.id && users.find((u) => u.id === uForm.id && u.login === "admin") ? "admin" : uForm.login.trim(), role: uForm.role, nom: uForm.nom,
+    const fields = { login: uForm.id && users.find((u) => u.id === uForm.id && u.login === "admin") ? "admin" : uForm.login.trim(), role: uForm.role, nom: uForm.nom.trim(),
       hotelId: uForm.role === "HOTEL" ? uForm.hotelId : null,
       dept: uForm.role === "POLICE" ? uForm.dept : "",
       commissariat: uForm.role === "POLICE" ? uForm.commissariat : "" };
     if (uForm.id) {
-      setUsers((p) => p.map((u) => (u.id === uForm.id ? { ...u, ...fields, pass: uForm.pass || u.pass } : u)));
+      setUsers((p) => p.map((u) => (u.id === uForm.id ? { ...u, ...fields, pass: uForm.pass.trim() || u.pass } : u)));
       log(`Compte modifié : ${fields.login} (${fields.role}) — ${fields.nom}`, "ADMIN");
       setUNotice({ ok: true, t: t("u_saved") + fields.login });
       setUForm(U0);
@@ -1684,7 +1764,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
 
   const saveAlert = () => {
     if (!aForm || !aForm.personne) return;
-    setAlerts((p) => p.map((a) => (a.id === aForm.id ? { ...a, personne: aForm.personne.trim(), numDoc: aForm.numDoc.trim(), motif: aForm.motif, niveau: aForm.niveau } : a)));
+    if (badFormat([["personne", aForm.personne], ["doc", aForm.numDoc], ["texte", aForm.motif]])) return;
+    setAlerts((p) => p.map((a) => (a.id === aForm.id ? { ...a, personne: aForm.personne.trim(), numDoc: aForm.numDoc.trim(), motif: (aForm.motif || "").trim(), niveau: aForm.niveau } : a)));
     const bits = aForm.personne.trim().split(/\s+/);
     setSejours((p) => p.map((s) => (s.id === aForm.sejourId ? { ...s, nom: (bits[0] || s.nom).toUpperCase(), prenom: bits.slice(1).join(" ") || s.prenom, numDoc: aForm.numDoc.trim(), signale: true } : s)));
     log(`Alerte corrigée : ${aForm.personne.trim()}`, "ALERTE");
@@ -1700,11 +1781,12 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
 
   const saveStay = () => {
     if (!sForm || !sForm.nom || !sForm.prenom || !sForm.numDoc) return;
+    if (badFormat([["nom", sForm.nom], ["nom", sForm.prenom], ["doc", sForm.numDoc], ["nat", sForm.nationalite], ["chambre", sForm.chambre], ["texte", sForm.motif]])) return;
     const entree = sForm.entree ? new Date(sForm.entree).toISOString() : now();
     const sortie = sForm.sortie ? new Date(sForm.sortie).toISOString() : null;
     const current = sejours.find((s) => s.id === sForm.id);
     if (!current) return;
-    const next = { ...current, nom: sForm.nom.toUpperCase(), prenom: sForm.prenom, numDoc: sForm.numDoc.trim(), chambre: sForm.chambre, motif: sForm.motif, nationalite: sForm.nationalite, entree, sortie };
+    const next = { ...current, nom: sForm.nom.trim().toUpperCase(), prenom: sForm.prenom.trim(), numDoc: sForm.numDoc.trim(), chambre: (sForm.chambre || "").trim(), motif: (sForm.motif || "").trim(), nationalite: (sForm.nationalite || "").trim().toUpperCase(), entree, sortie };
     const hit = matchWatch(next);
     next.signale = !!hit;
     setSejours((p) => p.map((s) => (s.id === next.id ? next : s)));
@@ -1964,12 +2046,12 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
             <Card style={{ marginBottom: 12 }}>
               <SectionTitle>{t("s_edit")}</SectionTitle>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={sForm.nom} onChange={(e) => setSForm({ ...sForm, nom: e.target.value })} /></Field>
-                <Field label={t("f_prenom")}><input className="sigch-input" style={inputStyle} value={sForm.prenom} onChange={(e) => setSForm({ ...sForm, prenom: e.target.value })} /></Field>
-                <Field label={t("f_numdoc")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={sForm.numDoc} onChange={(e) => setSForm({ ...sForm, numDoc: e.target.value })} /></Field>
-                <Field label={t("f_nat")}><input className="sigch-input" style={inputStyle} value={sForm.nationalite || ""} onChange={(e) => setSForm({ ...sForm, nationalite: e.target.value })} /></Field>
-                <Field label={t("f_room")}><input className="sigch-input" style={inputStyle} value={sForm.chambre || ""} onChange={(e) => setSForm({ ...sForm, chambre: e.target.value })} /></Field>
-                <Field label={t("f_motif")}><input className="sigch-input" style={inputStyle} value={sForm.motif || ""} onChange={(e) => setSForm({ ...sForm, motif: e.target.value })} /></Field>
+                <Field label={t("f_nom")}><VInput kind="nom" value={sForm.nom} onChange={(e) => setSForm({ ...sForm, nom: e.target.value })} /></Field>
+                <Field label={t("f_prenom")}><VInput kind="nom" value={sForm.prenom} onChange={(e) => setSForm({ ...sForm, prenom: e.target.value })} /></Field>
+                <Field label={t("f_numdoc")}><VInput kind="doc" value={sForm.numDoc} onChange={(e) => setSForm({ ...sForm, numDoc: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
+                <Field label={t("f_nat")}><VInput kind="nat" value={sForm.nationalite || ""} onChange={(e) => setSForm({ ...sForm, nationalite: e.target.value })} /></Field>
+                <Field label={t("f_room")}><VInput kind="chambre" value={sForm.chambre || ""} onChange={(e) => setSForm({ ...sForm, chambre: e.target.value })} /></Field>
+                <Field label={t("f_motif")}><VInput kind="texte" value={sForm.motif || ""} onChange={(e) => setSForm({ ...sForm, motif: e.target.value })} /></Field>
                 <Field label={t("t_in")}><input type="datetime-local" style={inputStyle} value={sForm.entree || ""} onChange={(e) => setSForm({ ...sForm, entree: e.target.value })} /></Field>
                 <Field label={t("t_out")}><input type="datetime-local" style={inputStyle} value={sForm.sortie || ""} onChange={(e) => setSForm({ ...sForm, sortie: e.target.value })} /></Field>
               </div>
@@ -1990,9 +2072,9 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           {alerts.length === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("a_none")}</div>}
           {isAdmin && aForm && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14, padding: 12, border: `1px solid ${C.line}`, borderRadius: 6 }}>
-              <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={aForm.personne} onChange={(e) => setAForm({ ...aForm, personne: e.target.value })} /></Field>
-              <Field label={t("f_numdoc")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={aForm.numDoc} onChange={(e) => setAForm({ ...aForm, numDoc: e.target.value })} /></Field>
-              <Field label={t("w_motif")}><input className="sigch-input" style={inputStyle} value={aForm.motif} onChange={(e) => setAForm({ ...aForm, motif: e.target.value })} /></Field>
+              <Field label={t("f_nom")}><VInput kind="personne" value={aForm.personne} onChange={(e) => setAForm({ ...aForm, personne: e.target.value })} /></Field>
+              <Field label={t("f_numdoc")}><VInput kind="doc" value={aForm.numDoc} onChange={(e) => setAForm({ ...aForm, numDoc: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
+              <Field label={t("w_motif")}><VInput kind="texte" value={aForm.motif} onChange={(e) => setAForm({ ...aForm, motif: e.target.value })} /></Field>
               <Field label={t("w_level")}>
                 <select className="sigch-input" style={inputStyle} value={aForm.niveau} onChange={(e) => setAForm({ ...aForm, niveau: e.target.value })}>
                   <option value="ORANGE">{t("lvl_o")}</option>
@@ -2031,10 +2113,10 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           <Card>
             <SectionTitle>{wForm.id ? t("w_edit") : t("w_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
-              <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={wForm.nom} onChange={(e) => setWForm({ ...wForm, nom: e.target.value })} /></Field>
-              <Field label={t("f_prenom")}><input className="sigch-input" style={inputStyle} value={wForm.prenom} onChange={(e) => setWForm({ ...wForm, prenom: e.target.value })} /></Field>
-              <Field label={t("w_docopt")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={wForm.numDoc} onChange={(e) => setWForm({ ...wForm, numDoc: e.target.value })} /></Field>
-              <Field label={t("w_motif")}><input className="sigch-input" style={inputStyle} value={wForm.motif} onChange={(e) => setWForm({ ...wForm, motif: e.target.value })} /></Field>
+              <Field label={t("f_nom")}><VInput kind="nom" value={wForm.nom} onChange={(e) => setWForm({ ...wForm, nom: e.target.value })} /></Field>
+              <Field label={t("f_prenom")}><VInput kind="nom" value={wForm.prenom} onChange={(e) => setWForm({ ...wForm, prenom: e.target.value })} /></Field>
+              <Field label={t("w_docopt")}><VInput kind="doc" value={wForm.numDoc} onChange={(e) => setWForm({ ...wForm, numDoc: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
+              <Field label={t("w_motif")}><VInput kind="texte" value={wForm.motif} onChange={(e) => setWForm({ ...wForm, motif: e.target.value })} /></Field>
               <Field label={t("w_level")}>
                 <select className="sigch-input" style={inputStyle} value={wForm.niveau} onChange={(e) => setWForm({ ...wForm, niveau: e.target.value })}>
                   <option value="ORANGE">{t("lvl_o")}</option>
@@ -2118,7 +2200,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
             <div ref={hotelFormRef}>
             <SectionTitle>{hForm.id ? t("h_edit") : t("h_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
-              <Field label={t("h_name")}><input className="sigch-input" style={inputStyle} value={hForm.nom} onChange={(e) => setHForm({ ...hForm, nom: e.target.value })} /></Field>
+              <Field label={t("h_name")}><VInput kind="hotel" value={hForm.nom} onChange={(e) => setHForm({ ...hForm, nom: e.target.value })} /></Field>
               <Field label={t("h_pref")}>
                 <select className="sigch-input" style={inputStyle} value={hForm.prefecture} onChange={(e) => setHForm({ ...hForm, prefecture: e.target.value, ville: "", quartier: "" })}>
                   <option value="">{t("h_pick")}</option>
@@ -2133,17 +2215,17 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               </Field>
               <Field label={t("h_district")}>
                 <>
-                  <input className="sigch-input" style={inputStyle} list="quartiers-suggestions" value={hForm.quartier} onChange={(e) => setHForm({ ...hForm, quartier: e.target.value })} />
+                  <VInput kind="lieu" list="quartiers-suggestions" value={hForm.quartier} onChange={(e) => setHForm({ ...hForm, quartier: e.target.value })} />
                   <datalist id="quartiers-suggestions">
                     {(QUARTIERS[hForm.ville] || []).map((qt) => <option key={qt} value={qt} />)}
                   </datalist>
                 </>
               </Field>
-              <Field label={t("h_phone")}><input className="sigch-input" style={inputStyle} value={hForm.tel} onChange={(e) => setHForm({ ...hForm, tel: e.target.value })} /></Field>
-              <Field label={t("h_rooms")}><input type="number" style={inputStyle} value={hForm.chambres} onChange={(e) => setHForm({ ...hForm, chambres: e.target.value })} /></Field>
+              <Field label={t("h_phone")}><VInput kind="tel" type="tel" value={hForm.tel} onChange={(e) => setHForm({ ...hForm, tel: e.target.value })} /></Field>
+              <Field label={t("h_rooms")}><VInput kind="rooms" type="number" value={hForm.chambres} onChange={(e) => setHForm({ ...hForm, chambres: e.target.value })} /></Field>
               <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 10, fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", color: C.head }}>{t("h_account")}</div>
-              <Field label={t("login_id")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={hForm.login} onChange={(e) => setHForm({ ...hForm, login: e.target.value })} /></Field>
-              <Field label={hForm.id ? t("u_passkeep") : t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={hForm.pass} onChange={(e) => setHForm({ ...hForm, pass: e.target.value })} /></Field>
+              <Field label={t("login_id")}><VInput kind="login" value={hForm.login} onChange={(e) => setHForm({ ...hForm, login: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
+              <Field label={hForm.id ? t("u_passkeep") : t("login_pass")}><VInput kind="pass" value={hForm.pass} onChange={(e) => setHForm({ ...hForm, pass: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
               <div style={{ display: "flex", gap: 8 }}>
                 <Btn onClick={saveHotel}>{hForm.id ? t("b_save") : t("b_connect")}</Btn>
                 {hForm.id && <Btn kind="ghost" onClick={() => { setHForm(H0); setHNotice(null); }}>{t("b_cancel")}</Btn>}
@@ -2183,7 +2265,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   {isAdmin && <option value="ADMIN">{t("r_admin")}</option>}
                 </select>
               </Field>
-              <Field label={t("u_fullname")}><input className="sigch-input" style={inputStyle} value={uForm.nom} onChange={(e) => setUForm({ ...uForm, nom: e.target.value })} /></Field>
+              <Field label={t("u_fullname")}><VInput kind="affiche" value={uForm.nom} onChange={(e) => setUForm({ ...uForm, nom: e.target.value })} /></Field>
               {uForm.role === "POLICE" && (
                 <>
                   <Field label={t("u_dept")}>
@@ -2208,8 +2290,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   </select>
                 </Field>
               )}
-              <Field label={t("login_id")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={uForm.login} disabled={!!uForm.id && (users.find((u) => u.id === uForm.id) || {}).login === "admin"} onChange={(e) => setUForm({ ...uForm, login: e.target.value })} /></Field>
-              <Field label={uForm.id ? t("u_passkeep") : t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={uForm.pass} onChange={(e) => setUForm({ ...uForm, pass: e.target.value })} /></Field>
+              <Field label={t("login_id")}><VInput kind="login" value={uForm.login} disabled={!!uForm.id && (users.find((u) => u.id === uForm.id) || {}).login === "admin"} onChange={(e) => setUForm({ ...uForm, login: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
+              <Field label={uForm.id ? t("u_passkeep") : t("login_pass")}><VInput kind="pass" value={uForm.pass} onChange={(e) => setUForm({ ...uForm, pass: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
               <div style={{ display: "flex", gap: 8 }}>
                 <Btn onClick={saveUser}>{uForm.id ? t("b_save") : t("b_create")}</Btn>
                 {uForm.id && <Btn kind="ghost" onClick={() => { setUForm(U0); setUNotice(null); }}>{t("b_cancel")}</Btn>}
@@ -2424,6 +2506,7 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
       setErr(`Trop de tentatives — réessayez dans ${remainingSec}s.`);
       return;
     }
+    if (l.trim() && !RX.login.test(l.trim())) { setErr(t("rx_login")); return; }
     const u = matchUser(users, l, p);
     if (!u) {
       const next = attempts + 1;
@@ -2465,7 +2548,7 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
         </div>
         <Card style={{ padding: 24 }}>
           <div style={{ display: "grid", gap: 12 }}>
-            <Field label={t("login_id")}><input className="sigch-input" style={inputStyle} autoComplete="username" value={l} onChange={(e) => setL(e.target.value)} disabled={locked} /></Field>
+            <Field label={t("login_id")}><VInput kind="login" autoComplete="username" value={l} onChange={(e) => setL(e.target.value)} disabled={locked} /></Field>
             <Field label={t("login_pass")}><input type="password" autoComplete="current-password" style={inputStyle} value={p} onChange={(e) => setP(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} disabled={locked} /></Field>
             {err && <div style={{ color: C.red, fontSize: 12.5, fontWeight: 600 }} role="alert">{err}</div>}
             {info && <div style={{ color: C.green, fontSize: 12.5, fontWeight: 600 }} role="status">{info}</div>}
