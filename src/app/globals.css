@@ -13,3 +13,122 @@ button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.sigch-app {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.sigch-head {
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+@media (hover: none) {
+  .sigch-btn:hover:not(:disabled) {
+    transform: none;
+    filter: none;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .sigch-split {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sigch-filters {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .sigch-main {
+    padding: 12px !important;
+  }
+
+  .sigch-head {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .sigch-brand {
+    font-size: 14px !important;
+    letter-spacing: 0.4px !important;
+  }
+
+  .sigch-tabs .sigch-tab {
+    flex: 1 1 calc(50% - 8px);
+    text-align: center;
+  }
+
+  .sigch-scan-actions {
+    flex-direction: column;
+  }
+
+  .sigch-scan-actions .sigch-btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .sigch-video {
+    max-height: 52vh !important;
+  }
+
+  .sigch-login-title {
+    font-size: 20px !important;
+    letter-spacing: 0.4px !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .sigch-fields {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sigch-fields > * {
+    grid-column: auto !important;
+  }
+
+  .sigch-filters {
+    grid-template-columns: 1fr !important;
+  }
+
+  .sigch-card {
+    padding: 14px !important;
+  }
+
+  .sigch-btn {
+    min-height: 44px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .sigch-phone {
+    flex-direction: column;
+  }
+
+  .sigch-phone select {
+    width: 100% !important;
+  }
+}

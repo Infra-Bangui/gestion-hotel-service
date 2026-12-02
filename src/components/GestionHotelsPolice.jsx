@@ -212,7 +212,10 @@ const TR = {
   scan_server_ok:{ fr: "Serveur MRZ prêt.", en: "MRZ server ready.", ru: "Сервер MRZ готов." },
   scan_server_down:{ fr: "Le serveur MRZ ne répond pas.", en: "The MRZ server is not responding.", ru: "Сервер MRZ не отвечает." },
   scan_nozone:   { fr: "Aucune zone de texte dans le cadre. Rapprochez le document.", en: "No text area in the frame. Move the document closer.", ru: "В кадре нет текста. Приблизьте документ." },
-  scan_zones:    { fr: "Zones de texte récupérées. Vérifiez la fiche.", en: "Text areas captured. Check the form.", ru: "Текстовые зоны считаны. Проверьте карточку." },
+  scan_zones:    { fr: "Zones de texte récupérées. La bande MRZ n'est pas confirmée.", en: "Text areas captured. The MRZ is not confirmed.", ru: "Текстовые зоны считаны. MRZ не подтверждена." },
+  scan_verified: { fr: "Bande confirmée. Relisez le nom, puis enregistrez.", en: "MRZ confirmed. Check the name, then save.", ru: "MRZ подтверждена. Проверьте имя и сохраните." },
+  scan_verified_noname: { fr: "Numéro, date et nationalité confirmés. Le nom n'est pas assez net : saisissez-le.", en: "Number, date and nationality are confirmed. The name is not sharp enough: type it.", ru: "Номер, дата и гражданство подтверждены. Имя нечёткое: введите его." },
+  scan_uncertain:{ fr: "Lecture non confirmée : la fiche n'a pas été modifiée. Rapprochez la bande MRZ et relancez le scan.", en: "Reading not confirmed: the form was left unchanged. Move the MRZ closer and scan again.", ru: "Чтение не подтверждено: карточка не изменена. Приблизьте MRZ и повторите." },
   scan_reading:  { fr: "Lecture de la MRZ…", en: "Reading the MRZ…", ru: "Чтение MRZ…" },
   scan_ocr_err:  { fr: "Lecture automatique indisponible — importez une photo ou saisissez la MRZ.", en: "Automatic reading unavailable — import a photo or type the MRZ.", ru: "Авточтение недоступно — загрузите фото или введите MRZ." },
   scan_cam:      { fr: "📷 Ouvrir la caméra", en: "📷 Open camera", ru: "📷 Открыть камеру" },
@@ -1110,7 +1113,7 @@ const Stat = ({ label, value, accent, onClick }) => (
 );
 
 const TabBar = ({ tabs, tab, setTab }) => (
-  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+  <div className="sigch-tabs" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
     {tabs.map(([k, label, dot]) => (
       <button key={k} className="sigch-tab sigch-btn" onClick={() => setTab(k)} style={{ border: "none", cursor: "pointer", padding: "9px 16px", borderRadius: 5, fontWeight: 700, fontSize: 13, background: tab === k ? C.navy : C.card, color: tab === k ? "#fff" : C.head, boxShadow: tab === k ? "0 2px 8px rgba(16,30,51,.2)" : `inset 0 0 0 1px ${C.line}` }}>
         {label}{dot && tab !== k ? " ●" : ""}
@@ -1312,7 +1315,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     let stream = null;
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
         if (dead) { stream.getTracks().forEach((track) => track.stop()); return; }
         streamRef.current = stream;
         setCamOn(true);
@@ -1364,13 +1367,36 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     setCamErr("");
     setCamWanted(true);
   };
+  const fillFromScan = (raw, nameConfirmed) => {
+    const parsed = parseMRZ(raw, { requireCheck: true });
+    if (!parsed) {
+      const shown = parseMRZ(raw);
+      const rough = String(raw || "").toUpperCase().split(/[\r\n]+/).map((line) => line.replace(/[^A-Z0-9<]/g, "")).filter((line) => line.length >= 20);
+      if (shown) setMrz(shown.lines.join("\n"));
+      else if (rough.length) setMrz(rough.slice(0, 3).join("\n"));
+      setMrzMsg({ ok: false, t: t("scan_uncertain") });
+      return;
+    }
+    const { lines, nom, prenom, ...rest } = parsed;
+    setMrz(lines.join("\n"));
+    const identity = nameConfirmed ? { nom, prenom, ...rest } : rest;
+    const key = `${identity.typeDoc}|${identity.numDoc}|${identity.dateNaissance}|${nameConfirmed ? nom : ""}`;
+    if (lastKey.current !== key) {
+      lastKey.current = key;
+      const country = COUNTRIES.find((c) => c[1] === identity.nationalite);
+      onDataRef.current({ ...identity, ...(country ? { telPrefix: country[2] } : {}) });
+      beep();
+    }
+    setMrzMsg({ ok: true, t: t(nameConfirmed ? "scan_verified" : "scan_verified_noname") });
+    setStatus({ kind: "ok", msg: t("x50_filled") });
+  };
   const readCanvas = async (canvas) => {
-    const image = canvas.toDataURL("image/jpeg", 0.82);
+    const image = canvas.toDataURL("image/jpeg", 0.92);
     const res = await fetch("/api/mrz", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ image }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(28000),
     });
     if (!res.ok) {
       setServer("down");
@@ -1383,16 +1409,17 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     const data = await res.json();
     const lines = Array.isArray(data.lines) ? data.lines : [];
     const ctx = canvas.getContext("2d");
-    ctx.strokeStyle = "#C9A227";
     ctx.lineWidth = Math.max(2, canvas.width / 320);
     lines.forEach((z) => {
       if (!z || !(z.x1 > z.x0) || !(z.y1 > z.y0)) return;
+      ctx.strokeStyle = z.mrz ? "#1F8A4C" : "#C9A227";
       ctx.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
     });
-    setPhoto(canvas.toDataURL("image/jpeg", 0.85));
+    setPhoto(canvas.toDataURL("image/jpeg", 0.9));
     setFound(lines);
-    const blob = [data.text, ...lines.map((line) => line.text)].filter(Boolean).join("\n");
-    if (blob && accept(blob, false)) setStatus({ kind: "ok", msg: t("x50_filled") });
+    const marked = lines.filter((line) => line.mrz).map((line) => line.text).join("\n");
+    const blob = data.mrzText || marked || data.text || "";
+    if (blob) fillFromScan(blob, data.nameConfirmed === true);
     else setMrzMsg({ ok: lines.length > 0, t: lines.length ? t("scan_zones") : t("scan_nozone") });
   };
   const waitForVideo = () => new Promise((resolve) => {
@@ -1419,7 +1446,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         setCamErr(t("scan_err"));
         return;
       }
-      const scale = Math.min(1, 1280 / video.videoWidth);
+      const scale = Math.min(1, 1600 / video.videoWidth);
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
       canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
@@ -1444,7 +1471,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         setReading(true);
         setMrzMsg(null);
         try {
-          const scale = Math.min(1, 1280 / img.naturalWidth);
+          const scale = Math.min(1, 1600 / img.naturalWidth);
           const canvas = document.createElement("canvas");
           canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
           canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -1471,7 +1498,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
   const onMrzChange = (e) => {
     const value = e.target.value;
     setMrz(value);
-    if (accept(value, false)) return;
+    if (accept(value, true)) return;
     const size = value.replace(/[^A-Za-z0-9<]/g, "").length;
     setMrzMsg(size >= 60 ? { ok: false, t: t("mrz_bad") } : null);
   };
@@ -1503,7 +1530,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
       </div>
       <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head, marginBottom: 6 }}>{t("scan_title")}</div>
       <div style={{ fontSize: 12, color: C.navy, marginBottom: 10 }}>{t("scan_live")}</div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+      <div className="sigch-scan-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <Btn kind="gold" onClick={scanNow} disabled={reading}>{reading ? t("scan_reading") : t("scan_btn")}</Btn>
         {camOn ? <Btn small kind="ghost" onClick={closeCam}>{t("scan_close")}</Btn> : <Btn small kind="ghost" onClick={openCam}>{t("scan_cam")}</Btn>}
         <Btn small kind="ghost" onClick={() => fileRef.current && fileRef.current.click()}>{t("scan_import")}</Btn>
@@ -1512,7 +1539,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
       </div>
       {reading && <div style={{ color: C.navy, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{t("scan_reading")}</div>}
       {camErr && <div style={{ color: C.red, fontSize: 12, marginBottom: 8 }}>{camErr}</div>}
-      {camOn && <video ref={videoRef} muted playsInline style={{ width: "100%", maxHeight: 260, borderRadius: 4, background: "#000", marginBottom: 8 }} />}
+      {camOn && <video ref={videoRef} className="sigch-video" muted playsInline style={{ width: "100%", maxHeight: 260, borderRadius: 4, background: "#000", marginBottom: 8, objectFit: "contain" }} />}
       {photo && <img src={photo} alt="scan" style={{ maxHeight: 220, borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block" }} />}
       {found.length > 0 && (
         <div style={{ fontFamily: mono, fontSize: 11, color: C.navy, marginBottom: 8, maxHeight: 90, overflow: "auto" }}>
@@ -1700,11 +1727,11 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
         </div>
       )}
       {tab === "in" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
+        <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
           <Card>
             <div onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); } }}>
             <SectionTitle>{t("card_title")}</SectionTitle>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div className="sigch-fields" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <Field label={t("f_nom")}><VInput kind="nom" value={form.nom} onChange={set("nom")} /></Field>
               <Field label={t("f_prenom")}><VInput kind="nom" value={form.prenom} onChange={set("prenom")} /></Field>
               <Field label={t("f_sexe")}>
@@ -1728,7 +1755,7 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
               </Field>
               <Field label={t("f_numdoc")} span={2}><VInput kind="doc" value={form.numDoc} onChange={set("numDoc")} style={{ ...inputStyle, fontFamily: mono, letterSpacing: 1 }} /></Field>
               <Field label={t("f_tel")}>
-                <div style={{ display: "flex", gap: 6 }}>
+                <div className="sigch-phone" style={{ display: "flex", gap: 6 }}>
                   <select style={{ ...inputStyle, width: 130, flex: "0 0 auto", fontFamily: mono, fontSize: 12.5 }} value={form.telPrefix} onChange={set("telPrefix")}>
                     {countryOpts.map((c) => <option key={c.a3} value={c.dial}>{c.a2} +{c.dial}</option>)}
                   </select>
@@ -1795,7 +1822,7 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
         </Card>
       )}
       {tab === "recep" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
+        <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
             <SectionTitle>{t("rc_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
@@ -2174,7 +2201,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
             <Stat label={t("st_out24")} value={sorties24} accent={C.gray} onClick={() => goSearch({ statut: "SORTI" })} />
             <Stat label={t("st_alerts")} value={alertesActives.length} accent={C.red} onClick={() => goTab("alerts")} />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, alignItems: "start" }}>
+          <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, alignItems: "start" }}>
             <Card>
               <SectionTitle>{t("occupancy")}</SectionTitle>
               <ListBar q={dashHotels.q} setQ={dashHotels.setQ} page={dashHotels.page} setPage={dashHotels.setPage} pages={dashHotels.pages} total={dashHotels.total} />
@@ -2263,7 +2290,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       {tab === "search" && (
         <Card>
           <SectionTitle>{t("s_title")}</SectionTitle>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
+          <div className="sigch-filters" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
             <Field label={t("s_query")}><input className="sigch-input" style={inputStyle} value={q.texte} onChange={(e) => setQ({ ...q, texte: e.target.value })} placeholder={t("s_query_ph")} /></Field>
             <Field label={t("t_hotel")}>
               <select className="sigch-input" style={inputStyle} value={q.hotelId} onChange={(e) => setQ({ ...q, hotelId: e.target.value })}>
@@ -2284,7 +2311,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               </select>
             </Field>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
+          <div className="sigch-filters" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
             <Field label={t("t_status")}>
               <select className="sigch-input" style={inputStyle} value={q.statut} onChange={(e) => setQ({ ...q, statut: e.target.value })}>
                 <option value="">{t("s_all")}</option><option value="PRESENT">{t("s_present")}</option><option value="SORTI">{t("s_out")}</option><option value="SIGNALE">{t("s_flagged")}</option>
@@ -2318,7 +2345,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           {isAdmin && sForm && (
             <Card style={{ marginBottom: 12 }}>
               <SectionTitle>{t("s_edit")}</SectionTitle>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+              <div className="sigch-fields" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
                 <Field label={t("f_nom")}><VInput kind="nom" value={sForm.nom} onChange={(e) => setSForm({ ...sForm, nom: e.target.value })} /></Field>
                 <Field label={t("f_prenom")}><VInput kind="nom" value={sForm.prenom} onChange={(e) => setSForm({ ...sForm, prenom: e.target.value })} /></Field>
                 <Field label={t("f_numdoc")}><VInput kind="doc" value={sForm.numDoc} onChange={(e) => setSForm({ ...sForm, numDoc: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
@@ -2346,7 +2373,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           {alerts.length === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("a_none")}</div>}
           {alerts.length > 0 && alertList.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
           {isAdmin && aForm && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14, padding: 12, border: `1px solid ${C.line}`, borderRadius: 6 }}>
+            <div className="sigch-fields" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14, padding: 12, border: `1px solid ${C.line}`, borderRadius: 6 }}>
               <Field label={t("f_nom")}><VInput kind="personne" value={aForm.personne} onChange={(e) => setAForm({ ...aForm, personne: e.target.value })} /></Field>
               <Field label={t("f_numdoc")}><VInput kind="doc" value={aForm.numDoc} onChange={(e) => setAForm({ ...aForm, numDoc: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
               <Field label={t("w_motif")}><VInput kind="texte" value={aForm.motif} onChange={(e) => setAForm({ ...aForm, motif: e.target.value })} /></Field>
@@ -2384,7 +2411,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       )}
 
       {tab === "watch" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
+        <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
             <SectionTitle>{wForm.id ? t("w_edit") : t("w_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
@@ -2435,7 +2462,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   <Btn small kind="ghost" onClick={() => setPurgeAsk(false)}>✕</Btn>
                 </span>
           )}>{t("j_title")}</SectionTitle>
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
+          <div className="sigch-filters" style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
             <Field label={t("j_ftext")}><input className="sigch-input" style={inputStyle} value={jf.texte} onChange={(e) => setJf({ ...jf, texte: e.target.value })} placeholder={t("s_query_ph")} /></Field>
             <Field label={t("j_ftype")}>
               <select className="sigch-input" style={inputStyle} value={jf.type} onChange={(e) => setJf({ ...jf, type: e.target.value })}>
@@ -2473,7 +2500,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       )}
 
       {isAdmin && tab === "hotels" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
+        <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
             <div ref={hotelFormRef}>
             <SectionTitle>{hForm.id ? t("h_edit") : t("h_add")}</SectionTitle>
@@ -2534,7 +2561,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       )}
 
       {tab === "users" && (
-        <div style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr 1.6fr" : "1fr", gap: 16, alignItems: "start" }}>
+        <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr 1.6fr" : "1fr", gap: 16, alignItems: "start" }}>
           {isAdmin && <Card>
             <SectionTitle>{uForm.id ? t("u_edit") : t("u_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
@@ -2605,7 +2632,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       )}
 
       {isAdmin && tab === "sync" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
+        <div className="sigch-split" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, alignItems: "start" }}>
           <Card>
             <SectionTitle>{t("sync_title")}</SectionTitle>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, padding: "8px 12px", background: serverOk ? C.greenSoft : C.amberSoft, borderRadius: 6, fontSize: 13, color: serverOk ? C.green : C.amber, fontWeight: 600 }}>
@@ -2811,7 +2838,7 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
   };
 
   return (
-    <div style={{ minHeight: "100vh", background: `linear-gradient(160deg, ${C.navyDeep} 0%, ${C.navy} 60%, ${C.navyLight} 100%)`, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, position: "relative" }}>
+    <div className="sigch-login" style={{ minHeight: "100vh", background: `linear-gradient(160deg, ${C.navyDeep} 0%, ${C.navy} 60%, ${C.navyLight} 100%)`, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, position: "relative" }}>
       <GlobalStyles />
       <Filigrane opacity={0.06} />
       <button className="sigch-btn" title={t("set_open")} onClick={() => setSetOpen(true)} style={{ position: "absolute", top: 16, right: 16, zIndex: 3, background: "rgba(255,255,255,.08)", border: `1px solid ${C.gold}`, borderRadius: 8, cursor: "pointer", padding: "8px 11px", fontSize: 17, color: C.goldSoft }}>⚙</button>
@@ -2824,7 +2851,7 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
           </div>
           <div style={{ color: C.goldSoft, fontSize: 12, letterSpacing: 2.5, textTransform: "uppercase", fontWeight: 700 }}>{t("ministry")}</div>
           <div style={{ margin: "12px auto 4px", width: 300, maxWidth: "88%" }}><FlagBandRCA height={18} /></div>
-          <h1 style={{ color: "#fff", fontFamily: disp, fontSize: 26, letterSpacing: 1.5, textTransform: "uppercase", margin: "8px 0 2px" }}>{t("app_title")}</h1>
+          <h1 className="sigch-login-title" style={{ color: "#fff", fontFamily: disp, fontSize: 26, letterSpacing: 1.5, textTransform: "uppercase", margin: "8px 0 2px" }}>{t("app_title")}</h1>
           <div style={{ color: "#9FB0C8", fontSize: 12.5 }}>{t("app_sub")}</div>
           <div style={{ color: C.goldSoft, fontSize: 11, marginTop: 6, fontFamily: mono }}>v{APP_VERSION}</div>
         </div>
@@ -3108,14 +3135,14 @@ function Shell() {
   const roleLabel = { POLICE: t("role_police"), HOTEL: t("role_hotel"), ADMIN: t("role_admin") }[user.role];
 
   return (
-    <div style={{ minHeight: "100vh", background: C.paper, color: C.ink, fontFamily: "'Segoe UI', system-ui, Arial, sans-serif", position: "relative" }}>
+    <div className="sigch-app" style={{ minHeight: "100vh", background: C.paper, color: C.ink, fontFamily: "'Segoe UI', system-ui, Arial, sans-serif", position: "relative" }}>
       <GlobalStyles />
       <Filigrane opacity={0.045} />
       <header style={{ background: C.navy, color: "#fff", borderBottom: `3px solid ${C.gold}`, position: "relative", zIndex: 40 }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto", padding: "10px 20px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+        <div className="sigch-head" style={{ maxWidth: 1200, margin: "0 auto", padding: "10px 20px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <ArmoiriesRCA size={48} />
-          <div style={{ flex: 1, minWidth: 220 }}>
-            <div style={{ fontFamily: disp, fontSize: 17, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: 800 }}>{t("app_title")} <span style={{ fontSize: 11, fontWeight: 600, color: C.goldSoft, letterSpacing: 0.5 }}>v{APP_VERSION}</span></div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="sigch-brand" style={{ fontFamily: disp, fontSize: 17, letterSpacing: 1.2, textTransform: "uppercase", fontWeight: 800 }}>{t("app_title")} <span style={{ fontSize: 11, fontWeight: 600, color: C.goldSoft, letterSpacing: 0.5 }}>v{APP_VERSION}</span></div>
             <div style={{ fontSize: 11.5, color: "#9FB0C8" }}>{t("ministry")} — {roleLabel}</div>
           </div>
           <span title={serverOk ? t("sync_server") : t("sync_local")} style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: C.goldSoft, border: `1px solid ${C.navyLight}`, borderRadius: 20, padding: "3px 9px", textTransform: "uppercase", letterSpacing: 0.5 }}>
@@ -3130,7 +3157,7 @@ function Shell() {
           </div>
         </div>
       </header>
-      <main style={{ maxWidth: 1200, margin: "0 auto", padding: 20, position: "relative", zIndex: 1 }}>
+      <main className="sigch-main" style={{ maxWidth: 1200, margin: "0 auto", padding: 20, position: "relative", zIndex: 1 }}>
         {user.role === "HOTEL" && <HotelView user={user} hotels={hotels} users={users} setUsers={setUsers} sejours={sejours} setSejours={setSejours} watchlist={watchlist} addAlert={addAlert} log={log} />}
         {(user.role === "POLICE" || user.role === "ADMIN") && (
           <Console isAdmin={user.role === "ADMIN"} hotels={hotels} setHotels={setHotels} users={users} setUsers={setUsers}

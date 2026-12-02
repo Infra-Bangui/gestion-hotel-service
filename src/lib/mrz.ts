@@ -29,8 +29,89 @@ function clean(s: string): string {
   return s.toUpperCase().replace(/[«‹]/g, "<").replace(/[^A-Z0-9<]/g, "");
 }
 
+const LETTER_TWIN: Record<string, string> = {
+  O: "0",
+  I: "1",
+  Z: "2",
+  S: "5",
+  B: "8",
+  G: "6",
+};
+
+function asDigit(ch: string): string {
+  if (ch >= "0" && ch <= "9") return ch;
+  if (ch === "O") return "0";
+  if (ch === "I") return "1";
+  if (ch === "Z") return "2";
+  if (ch === "S") return "5";
+  if (ch === "B") return "8";
+  if (ch === "G") return "6";
+  return "";
+}
+
 function digitOk(field: string, digit: string): boolean {
-  return digit >= "0" && digit <= "9" && mrzCheckDigit(field) === digit;
+  const expected = asDigit(digit);
+  return expected !== "" && mrzCheckDigit(field) === expected;
+}
+
+/* Corrige au plus deux confusions OCR (0/O, 1/I, …) et seulement
+   s'il existe une seule correction qui respecte le chiffre de contrôle. */
+function repairField(field: string, check: string): string | null {
+  const digit = asDigit(check);
+  if (!digit) return null;
+  if (mrzCheckDigit(field) === digit) return field + digit;
+  const idxs: number[] = [];
+  for (let i = 0; i < field.length; i++) if (LETTER_TWIN[field[i]]) idxs.push(i);
+  if (idxs.length === 0 || idxs.length > 2) return null;
+  const found = new Set<string>();
+  const chars = field.split("");
+  const walk = (n: number) => {
+    if (found.size > 1) return;
+    if (n === idxs.length) {
+      const candidate = chars.join("");
+      if (candidate !== field && mrzCheckDigit(candidate) === digit) found.add(candidate);
+      return;
+    }
+    const i = idxs[n];
+    const original = chars[i];
+    chars[i] = original;
+    walk(n + 1);
+    chars[i] = LETTER_TWIN[original];
+    walk(n + 1);
+    chars[i] = original;
+  };
+  walk(0);
+  if (found.size !== 1) return null;
+  return [...found][0] + digit;
+}
+
+function writeField(chars: string[], at: number, value: string) {
+  for (let i = 0; i < value.length; i++) chars[at + i] = value[i];
+}
+
+function repairLines(lines: string[]): string[] {
+  if (!lines.length) return lines;
+  const copy = lines.slice();
+  const fix = (line: string, spans: Array<[number, number]>) => {
+    const chars = line.split("");
+    let changed = false;
+    for (const [start, len] of spans) {
+      const next = repairField(line.slice(start, start + len), line[start + len] || "");
+      if (!next) continue;
+      writeField(chars, start, next);
+      changed = true;
+    }
+    return changed ? chars.join("") : line;
+  };
+  if (copy[0].startsWith("P") && copy.length >= 2 && copy[1].length >= 44) {
+    copy[1] = fix(copy[1], [[0, 9], [13, 6], [21, 6]]);
+  } else if (/^[IAC]/.test(copy[0]) && copy.length >= 3 && copy[0].length >= 30 && copy[1].length >= 30) {
+    copy[0] = fix(copy[0], [[5, 9]]);
+    copy[1] = fix(copy[1], [[0, 6], [8, 6]]);
+  } else if (/^[IAC]/.test(copy[0]) && copy.length >= 2 && copy[1].length >= 36) {
+    copy[1] = fix(copy[1], [[0, 9], [13, 6], [21, 6]]);
+  }
+  return copy;
 }
 
 function birth(s: string): string {
@@ -181,9 +262,9 @@ export function parseMRZ(raw: string, opts?: { requireCheck?: boolean }): MrzFie
   if (!raw || !String(raw).trim()) return null;
   const upper = String(raw).toUpperCase().replace(/[«‹]/g, "<");
   const lines = upper.split(/[\r\n]+/).map(clean).filter((line) => line.length >= 28);
-  const fromLines = lines.length >= 2 ? consider([fit(lines)]) : null;
+  const fromLines = lines.length >= 2 ? consider([repairLines(fit(lines))]) : null;
   if (fromLines && (!opts?.requireCheck || fromLines.checked)) return fromLines.fields;
-  const fromBlob = consider(blobGroups(clean(upper)));
+  const fromBlob = consider(blobGroups(clean(upper)).map(repairLines));
   const best = better(fromLines, fromBlob);
   if (!best) return null;
   if (opts?.requireCheck && !best.checked) return null;

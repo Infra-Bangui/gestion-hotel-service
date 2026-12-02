@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Lecture MRZ des passeports et CNI pour SIGCH",
   "dependencies": {
+    "sharp": "0.33.5",
     "tesseract.js": "7.0.0"
   }
 }

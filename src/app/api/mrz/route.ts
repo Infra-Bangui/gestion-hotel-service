@@ -34,12 +34,17 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ image }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(25000),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return Response.json({ error: "mrz" }, { status: 503 });
     const lines = Array.isArray(data.lines) ? data.lines.slice(0, 40) : [];
-    return Response.json({ text: typeof data.text === "string" ? data.text : "", lines });
+    return Response.json({
+      text: typeof data.text === "string" ? data.text : "",
+      lines,
+      mrzText: typeof data.mrzText === "string" ? data.mrzText : "",
+      nameConfirmed: data.nameConfirmed === true,
+    });
   } catch {
     return Response.json({ error: "mrz" }, { status: 503 });
   }
