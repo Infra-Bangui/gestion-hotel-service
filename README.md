@@ -1,6 +1,6 @@
 # Contrôle National Hôtelier — RCA
 
-**Version 4.1.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
+**Version 4.2.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
 
 ## Démarrage local
 

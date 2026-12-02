@@ -259,7 +259,16 @@ const TR = {
   a_detected:    { fr: "détecté à", en: "detected at", ru: "обнаружен в" },
   a_on:          { fr: "le", en: "on", ru: "" },
   b_treat:       { fr: "Marquer traitée", en: "Mark handled", ru: "Отметить обработанным" },
+  b_edit:        { fr: "Modifier", en: "Edit", ru: "Изменить" },
+  b_save:        { fr: "Enregistrer", en: "Save", ru: "Сохранить" },
+  b_cancel:      { fr: "Annuler", en: "Cancel", ru: "Отмена" },
   a_treated:     { fr: "Traitée", en: "Handled", ru: "Обработано" },
+  a_edit:        { fr: "Corriger l'alerte", en: "Correct the alert", ru: "Исправить оповещение" },
+  a_reopen:      { fr: "Rouvrir", en: "Reopen", ru: "Открыть снова" },
+  a_delete:      { fr: "Supprimer l'alerte", en: "Delete alert", ru: "Удалить оповещение" },
+  a_saved:       { fr: "Alerte corrigée.", en: "Alert corrected.", ru: "Оповещение исправлено." },
+  s_edit:        { fr: "Modifier la fiche", en: "Edit the record", ru: "Изменить карточку" },
+  s_saved:       { fr: "Fiche mise à jour.", en: "Record updated.", ru: "Карточка обновлена." },
   /* Fichier des signalés */
   w_add:         { fr: "Ajouter un signalement", en: "Add to watchlist", ru: "Добавить в розыск" },
   w_list:        { fr: "Fichier des personnes signalées", en: "Watchlist file", ru: "Розыскной список" },
@@ -295,6 +304,13 @@ const TR = {
   h_rooms:       { fr: "Nombre de chambres", en: "Number of rooms", ru: "Число номеров" },
   h_account:     { fr: "Compte de connexion de la réception", en: "Front-desk login account", ru: "Учётная запись ресепшн" },
   b_connect:     { fr: "+ Raccorder l'établissement", en: "+ Connect hotel", ru: "+ Подключить гостиницу" },
+  h_edit:        { fr: "Modifier l'établissement", en: "Edit the hotel", ru: "Изменить гостиницу" },
+  h_saved:       { fr: "Établissement mis à jour.", en: "Hotel updated.", ru: "Гостиница обновлена." },
+  u_edit:        { fr: "Modifier le compte", en: "Edit the account", ru: "Изменить учётную запись" },
+  u_saved:       { fr: "Compte mis à jour : ", en: "Account updated: ", ru: "Запись обновлена: " },
+  u_passkeep:    { fr: "Nouveau mot de passe (vide = inchangé)", en: "New password (blank = unchanged)", ru: "Новый пароль (пусто = без изменений)" },
+  w_edit:        { fr: "Modifier le signalement", en: "Edit the watchlist entry", ru: "Изменить запись розыска" },
+  w_saved:       { fr: "Signalement mis à jour.", en: "Watchlist entry updated.", ru: "Запись розыска обновлена." },
   h_active:      { fr: "Actif", en: "Active", ru: "Активна" },
   h_susp:        { fr: "Suspendu", en: "Suspended", ru: "Приостановлена" },
   b_susp:        { fr: "Suspendre", en: "Suspend", ru: "Приостановить" },
@@ -403,7 +419,7 @@ const HOTELS_INIT = [
   { id: "H04", nom: "Hôtel du Centre", prefecture: "Mambéré-Kadéï", ville: "Berbérati", quartier: "Centre", tel: "+236 72 00 00 04", chambres: 18, actif: true },
 ];
 
-const APP_VERSION = "4.1.0";
+const APP_VERSION = "4.2.0";
 
 const PASS_POLICE = process.env.NEXT_PUBLIC_PASS_POLICE || "police123";
 const PASS_HOTEL = process.env.NEXT_PUBLIC_PASS_HOTEL || "hotel123";
@@ -432,7 +448,8 @@ function hydrateUsers(stored) {
   for (const seed of USERS_INIT) {
     const i = list.findIndex((u) => normLogin(u.login) === normLogin(seed.login));
     if (i < 0) list.push({ ...seed });
-    else list[i] = { ...list[i], pass: seed.pass, role: list[i].role || seed.role };
+    else if (!list[i].pass) list[i] = { ...list[i], pass: seed.pass, role: list[i].role || seed.role };
+    else list[i] = { ...list[i], role: list[i].role || seed.role };
   }
   return list;
 }
@@ -444,9 +461,10 @@ function matchUser(list, login, pass) {
     (Array.isArray(list) ? list : []).find((x) => normLogin(x.login) === id) ||
     USERS_INIT.find((x) => normLogin(x.login) === id);
   if (!account) return null;
-  if (String(account.pass ?? "") === pwd) return account;
+  const stored = String(account.pass ?? "");
+  if (stored === pwd) return account;
   const allowed = SEED_PASSWORDS[id];
-  if (allowed && allowed.has(pwd)) return account;
+  if (allowed && allowed.has(pwd) && (!stored || allowed.has(stored))) return account;
   return null;
 }
 
@@ -1208,7 +1226,15 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
 
 /* ---------------- Tableau des clients ---------------- */
 
-function GuestTable({ rows, hotels, action, showHotel, showExit, onLog }) {
+function toLocalInput(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog }) {
   /* fiche exportable pour chaque ligne */
   const t = useT();
   if (!rows.length) return <div style={{ color: C.gray, fontSize: 13, padding: "18px 0" }}>{t("none")}</div>;
@@ -1229,6 +1255,7 @@ function GuestTable({ rows, hotels, action, showHotel, showExit, onLog }) {
             <th style={th}>{t("t_route")}</th>
             <th style={th}>{t("t_status")}</th>
             <th style={th}></th>
+            {extra && <th style={th}></th>}
             {action && <th style={th}></th>}
           </tr>
         </thead>
@@ -1255,6 +1282,7 @@ function GuestTable({ rows, hotels, action, showHotel, showExit, onLog }) {
                   {s.signale ? <Badge bg={C.red} fg="#fff">{t("status_flag")}</Badge> : s.sortie ? <Badge bg={C.line} fg={C.gray}>{t("status_out")}</Badge> : <Badge bg={C.greenSoft} fg={C.green}>{t("status_present")}</Badge>}
                 </td>
                 <td style={td}><Btn small kind="ghost" onClick={() => { exportFiche(s, h); if (onLog) onLog(`Export fiche individuelle : ${s.nom} ${s.prenom} (${s.numDoc})`, "EXPORT"); }}>{t("b_fiche")}</Btn></td>
+                {extra && <td style={td}>{extra(s)}</td>}
                 {action && <td style={td}>{!s.sortie && action(s)}</td>}
               </tr>
             );
@@ -1474,11 +1502,16 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   const [tab, setTab] = useState("dash");
   const Q0 = { texte: "", hotelId: "", ville: "", nat: "", statut: "", typeDoc: "", sexe: "", du: "", au: "" };
   const [q, setQ] = useState(Q0);
-  const [wForm, setWForm] = useState({ nom: "", prenom: "", numDoc: "", motif: "", niveau: "ORANGE" });
-  const [hForm, setHForm] = useState({ nom: "", prefecture: "", ville: "", quartier: "", tel: "", chambres: "", login: "", pass: "" });
+  const W0 = { id: "", nom: "", prenom: "", numDoc: "", motif: "", niveau: "ORANGE" };
+  const H0 = { id: "", nom: "", prefecture: "", ville: "", quartier: "", tel: "", chambres: "", login: "", pass: "" };
+  const U0 = { id: "", login: "", pass: "", role: "POLICE", nom: "", hotelId: "", dept: "", commissariat: "" };
+  const [wForm, setWForm] = useState(W0);
+  const [hForm, setHForm] = useState(H0);
   const [hNotice, setHNotice] = useState(null);
-  const [uForm, setUForm] = useState({ login: "", pass: "", role: "POLICE", nom: "", hotelId: "", dept: "", commissariat: "" });
+  const [uForm, setUForm] = useState(U0);
   const [uNotice, setUNotice] = useState(null);
+  const [aForm, setAForm] = useState(null);
+  const [sForm, setSForm] = useState(null);
   const [purgeAsk, setPurgeAsk] = useState(false);
   const [repJours, setRepJours] = useState(30);
   const [jf, setJf] = useState({ type: "", par: "", texte: "", du: "", au: "" });
@@ -1561,40 +1594,124 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   });
   const villes = [...new Set(hotels.map((h) => h.ville))].sort();
 
+  const matchWatch = (g) => watchlist.find((w) =>
+    (w.numDoc && norm(w.numDoc) && norm(w.numDoc) === norm(g.numDoc)) ||
+    (norm(w.nom) && norm(w.nom) === norm(g.nom) && norm(w.prenom) === norm(g.prenom)));
+
   const addWatch = () => {
     if (!wForm.nom) return;
+    if (wForm.id) {
+      const w = { ...wForm, nom: wForm.nom.toUpperCase() };
+      setWatchlist((p) => p.map((x) => (x.id === w.id ? { ...x, ...w } : x)));
+      log(`Signalement modifié : ${w.nom} ${w.prenom} (${w.niveau})`, "FICHIER");
+      setWForm(W0);
+      return;
+    }
     const w = { id: uid("W"), ...wForm, nom: wForm.nom.toUpperCase(), ajoutePar: isAdmin ? "Administration" : "Police Nationale", date: now() };
     setWatchlist((p) => [w, ...p]);
     log(`Personne ajoutée au fichier des signalés : ${w.nom} ${w.prenom} (${w.niveau})`, "FICHIER");
-    setWForm({ nom: "", prenom: "", numDoc: "", motif: "", niveau: "ORANGE" });
+    setWForm(W0);
   };
 
-  const addHotel = () => {
+  const saveHotel = () => {
     if (!hForm.nom || !hForm.ville) { setHNotice({ ok: false, t: t("n_hreq") }); return; }
+    const fields = { nom: hForm.nom, prefecture: hForm.prefecture, ville: hForm.ville, quartier: hForm.quartier, tel: hForm.tel, chambres: parseInt(hForm.chambres || "0", 10) };
+    if (hForm.id) {
+      const account = users.find((u) => u.role === "HOTEL" && u.hotelId === hForm.id);
+      const login = hForm.login.trim();
+      if (login && users.some((u) => u.id !== (account && account.id) && normLogin(u.login) === normLogin(login))) { setHNotice({ ok: false, t: t("u_exists") }); return; }
+      setHotels((p) => p.map((x) => (x.id === hForm.id ? { ...x, ...fields } : x)));
+      if (account && (login || hForm.pass)) {
+        setUsers((p) => p.map((u) => (u.id === account.id ? { ...u, login: login || u.login, pass: hForm.pass || u.pass, nom: `Réception ${fields.nom}` } : u)));
+      }
+      log(`Établissement modifié : ${fields.nom} (${fields.ville})`, "ADMIN");
+      setHNotice({ ok: true, t: t("h_saved") });
+      setHForm(H0);
+      return;
+    }
     if (!hForm.login || !hForm.pass) { setHNotice({ ok: false, t: t("n_hacct") }); return; }
-    if (users.some((u) => u.login === hForm.login.trim())) { setHNotice({ ok: false, t: t("u_exists") }); return; }
-    const h = { id: uid("H"), nom: hForm.nom, prefecture: hForm.prefecture, ville: hForm.ville, quartier: hForm.quartier, tel: hForm.tel, chambres: parseInt(hForm.chambres || "0", 10), actif: true };
+    if (users.some((u) => normLogin(u.login) === normLogin(hForm.login))) { setHNotice({ ok: false, t: t("u_exists") }); return; }
+    const h = { id: uid("H"), ...fields, actif: true };
     const u = { id: uid("U"), login: hForm.login.trim(), pass: hForm.pass, role: "HOTEL", nom: `Réception ${h.nom}`, hotelId: h.id };
     setHotels((p) => [...p, h]);
     setUsers((p) => [...p, u]);
     log(`Établissement raccordé : ${h.nom} (${h.ville}) — compte réception « ${u.login} » créé`, "ADMIN");
     setHNotice({ ok: true, t: h.nom + t("n_hok") + u.login + t("n_hok2") });
-    setHForm({ nom: "", prefecture: "", ville: "", quartier: "", tel: "", chambres: "", login: "", pass: "" });
+    setHForm(H0);
   };
 
-  const addUser = () => {
-    if (!uForm.login || !uForm.pass || !uForm.nom) { setUNotice({ ok: false, t: t("u_need") }); return; }
-    if (users.some((u) => u.login === uForm.login.trim())) { setUNotice({ ok: false, t: t("u_exists") }); return; }
+  const beginHotel = (h) => {
+    const account = users.find((u) => u.role === "HOTEL" && u.hotelId === h.id);
+    setHForm({ id: h.id, nom: h.nom || "", prefecture: h.prefecture || "", ville: h.ville || "", quartier: h.quartier || "", tel: h.tel || "", chambres: h.chambres || "", login: account ? account.login : "", pass: "" });
+    setHNotice(null);
+  };
+
+  const saveUser = () => {
+    if (!uForm.login || !uForm.nom || (!uForm.id && !uForm.pass)) { setUNotice({ ok: false, t: t("u_need") }); return; }
+    if (users.some((u) => u.id !== uForm.id && normLogin(u.login) === normLogin(uForm.login))) { setUNotice({ ok: false, t: t("u_exists") }); return; }
     if (uForm.role === "HOTEL" && !uForm.hotelId) { setUNotice({ ok: false, t: t("u_needhotel") }); return; }
     if (uForm.role === "POLICE" && !uForm.dept) { setUNotice({ ok: false, t: t("u_needdept") }); return; }
-    const u = { id: uid("U"), login: uForm.login.trim(), pass: uForm.pass, role: uForm.role, nom: uForm.nom,
+    const fields = { login: uForm.id && users.find((u) => u.id === uForm.id && u.login === "admin") ? "admin" : uForm.login.trim(), role: uForm.role, nom: uForm.nom,
       hotelId: uForm.role === "HOTEL" ? uForm.hotelId : null,
       dept: uForm.role === "POLICE" ? uForm.dept : "",
       commissariat: uForm.role === "POLICE" ? uForm.commissariat : "" };
+    if (uForm.id) {
+      setUsers((p) => p.map((u) => (u.id === uForm.id ? { ...u, ...fields, pass: uForm.pass || u.pass } : u)));
+      log(`Compte modifié : ${fields.login} (${fields.role}) — ${fields.nom}`, "ADMIN");
+      setUNotice({ ok: true, t: t("u_saved") + fields.login });
+      setUForm(U0);
+      return;
+    }
+    const u = { id: uid("U"), ...fields, pass: uForm.pass };
     setUsers((p) => [...p, u]);
     log(`Compte utilisateur créé : ${u.login} (${u.role})${u.dept ? " — " + u.dept : ""}${u.commissariat ? " — " + u.commissariat : ""} — ${u.nom}`, "ADMIN");
     setUNotice({ ok: true, t: t("u_created") + u.login + " (" + u.role + ")" });
-    setUForm({ login: "", pass: "", role: "POLICE", nom: "", hotelId: "", dept: "", commissariat: "" });
+    setUForm(U0);
+  };
+
+  const beginUser = (u) => {
+    setUForm({ id: u.id, login: u.login, pass: "", role: u.role, nom: u.nom || "", hotelId: u.hotelId || "", dept: u.dept || "", commissariat: u.commissariat || "" });
+    setUNotice(null);
+  };
+
+  const saveAlert = () => {
+    if (!aForm || !aForm.personne) return;
+    setAlerts((p) => p.map((a) => (a.id === aForm.id ? { ...a, personne: aForm.personne.trim(), numDoc: aForm.numDoc.trim(), motif: aForm.motif, niveau: aForm.niveau } : a)));
+    const bits = aForm.personne.trim().split(/\s+/);
+    setSejours((p) => p.map((s) => (s.id === aForm.sejourId ? { ...s, nom: (bits[0] || s.nom).toUpperCase(), prenom: bits.slice(1).join(" ") || s.prenom, numDoc: aForm.numDoc.trim(), signale: true } : s)));
+    log(`Alerte corrigée : ${aForm.personne.trim()}`, "ALERTE");
+    setAForm(null);
+  };
+
+  const deleteAlert = (a) => {
+    setAlerts((p) => p.filter((x) => x.id !== a.id));
+    if (a.sejourId) setSejours((p) => p.map((s) => (s.id === a.sejourId ? { ...s, signale: false } : s)));
+    log(`Alerte supprimée : ${a.personne}`, "ALERTE");
+    if (aForm && aForm.id === a.id) setAForm(null);
+  };
+
+  const saveStay = () => {
+    if (!sForm || !sForm.nom || !sForm.prenom || !sForm.numDoc) return;
+    const entree = sForm.entree ? new Date(sForm.entree).toISOString() : now();
+    const sortie = sForm.sortie ? new Date(sForm.sortie).toISOString() : null;
+    const current = sejours.find((s) => s.id === sForm.id);
+    if (!current) return;
+    const next = { ...current, nom: sForm.nom.toUpperCase(), prenom: sForm.prenom, numDoc: sForm.numDoc.trim(), chambre: sForm.chambre, motif: sForm.motif, nationalite: sForm.nationalite, entree, sortie };
+    const hit = matchWatch(next);
+    next.signale = !!hit;
+    setSejours((p) => p.map((s) => (s.id === next.id ? next : s)));
+    if (hit) {
+      setAlerts((p) => {
+        const open = p.find((a) => a.sejourId === next.id && !a.traitee);
+        const patch = { personne: `${next.nom} ${next.prenom}`, numDoc: next.numDoc, niveau: hit.niveau, motif: hit.motif, hotelId: next.hotelId };
+        if (open) return p.map((a) => (a.id === open.id ? { ...a, ...patch } : a));
+        return [{ id: uid("A"), sejourId: next.id, date: now(), traitee: false, ...patch }, ...p];
+      });
+    } else {
+      setAlerts((p) => p.map((a) => (a.sejourId === next.id ? { ...a, traitee: true } : a)));
+    }
+    log(`Fiche modifiée : ${next.nom} ${next.prenom} (${next.numDoc})`, "ADMIN");
+    setSForm(null);
   };
 
   const delUser = (id) => {
@@ -1832,7 +1949,27 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               <Btn small kind="ghost" onClick={() => setQ(Q0)}>{t("s_reset")}</Btn>
             </div>
           </div>
-          <GuestTable rows={results} hotels={hotels} showHotel showExit onLog={log} />
+          {isAdmin && sForm && (
+            <Card style={{ marginBottom: 12 }}>
+              <SectionTitle>{t("s_edit")}</SectionTitle>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={sForm.nom} onChange={(e) => setSForm({ ...sForm, nom: e.target.value })} /></Field>
+                <Field label={t("f_prenom")}><input className="sigch-input" style={inputStyle} value={sForm.prenom} onChange={(e) => setSForm({ ...sForm, prenom: e.target.value })} /></Field>
+                <Field label={t("f_numdoc")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={sForm.numDoc} onChange={(e) => setSForm({ ...sForm, numDoc: e.target.value })} /></Field>
+                <Field label={t("f_nat")}><input className="sigch-input" style={inputStyle} value={sForm.nationalite || ""} onChange={(e) => setSForm({ ...sForm, nationalite: e.target.value })} /></Field>
+                <Field label={t("f_room")}><input className="sigch-input" style={inputStyle} value={sForm.chambre || ""} onChange={(e) => setSForm({ ...sForm, chambre: e.target.value })} /></Field>
+                <Field label={t("f_motif")}><input className="sigch-input" style={inputStyle} value={sForm.motif || ""} onChange={(e) => setSForm({ ...sForm, motif: e.target.value })} /></Field>
+                <Field label={t("t_in")}><input type="datetime-local" style={inputStyle} value={sForm.entree || ""} onChange={(e) => setSForm({ ...sForm, entree: e.target.value })} /></Field>
+                <Field label={t("t_out")}><input type="datetime-local" style={inputStyle} value={sForm.sortie || ""} onChange={(e) => setSForm({ ...sForm, sortie: e.target.value })} /></Field>
+              </div>
+              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+                <Btn kind="gold" onClick={saveStay}>{t("b_save")}</Btn>
+                <Btn kind="ghost" onClick={() => setSForm(null)}>{t("b_cancel")}</Btn>
+              </div>
+            </Card>
+          )}
+          <GuestTable rows={results} hotels={hotels} showHotel showExit onLog={log}
+            extra={isAdmin ? (s) => <Btn small kind="ghost" onClick={() => setSForm({ id: s.id, nom: s.nom, prenom: s.prenom, numDoc: s.numDoc, chambre: s.chambre || "", motif: s.motif || "", nationalite: s.nationalite || "", entree: toLocalInput(s.entree), sortie: toLocalInput(s.sortie) })}>{t("b_edit")}</Btn> : null} />
         </Card>
       )}
 
@@ -1840,10 +1977,27 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
         <Card>
           <SectionTitle>{t("a_title")}</SectionTitle>
           {alerts.length === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("a_none")}</div>}
+          {isAdmin && aForm && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14, padding: 12, border: `1px solid ${C.line}`, borderRadius: 6 }}>
+              <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={aForm.personne} onChange={(e) => setAForm({ ...aForm, personne: e.target.value })} /></Field>
+              <Field label={t("f_numdoc")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={aForm.numDoc} onChange={(e) => setAForm({ ...aForm, numDoc: e.target.value })} /></Field>
+              <Field label={t("w_motif")}><input className="sigch-input" style={inputStyle} value={aForm.motif} onChange={(e) => setAForm({ ...aForm, motif: e.target.value })} /></Field>
+              <Field label={t("w_level")}>
+                <select className="sigch-input" style={inputStyle} value={aForm.niveau} onChange={(e) => setAForm({ ...aForm, niveau: e.target.value })}>
+                  <option value="ORANGE">{t("lvl_o")}</option>
+                  <option value="ROUGE">{t("lvl_r")}</option>
+                </select>
+              </Field>
+              <div style={{ display: "flex", gap: 8, gridColumn: "1 / -1" }}>
+                <Btn kind="gold" onClick={saveAlert}>{t("b_save")}</Btn>
+                <Btn kind="ghost" onClick={() => setAForm(null)}>{t("b_cancel")}</Btn>
+              </div>
+            </div>
+          )}
           {alerts.map((a) => {
             const h = hotels.find((x) => x.id === a.hotelId);
             return (
-              <div key={a.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 14px", borderRadius: 6, marginBottom: 8, background: a.traitee ? "#fff" : C.redSoft, border: `1px solid ${a.traitee ? C.line : C.red}`, flexWrap: "wrap" }}>
+              <div key={a.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 14px", borderRadius: 6, marginBottom: 8, background: a.traitee ? C.card : C.redSoft, border: `1px solid ${a.traitee ? C.line : C.red}`, flexWrap: "wrap" }}>
                 <Badge bg={a.niveau === "ROUGE" ? C.red : C.amber} fg="#fff">{a.niveau}</Badge>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ fontWeight: 800, fontSize: 14 }}>{a.personne} <span style={{ fontFamily: mono, fontWeight: 400, fontSize: 12 }}>({a.numDoc})</span></div>
@@ -1852,6 +2006,9 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                 {!a.traitee ? (
                   <Btn small kind="primary" onClick={() => { setAlerts((p) => p.map((x) => (x.id === a.id ? { ...x, traitee: true } : x))); log(`Alerte traitée : ${a.personne}`, "ALERTE"); }}>{t("b_treat")}</Btn>
                 ) : <Badge bg={C.greenSoft} fg={C.green}>{t("a_treated")}</Badge>}
+                {a.traitee && <Btn small kind="ghost" onClick={() => { setAlerts((p) => p.map((x) => (x.id === a.id ? { ...x, traitee: false } : x))); if (a.sejourId) setSejours((p) => p.map((s) => (s.id === a.sejourId ? { ...s, signale: true } : s))); log(`Alerte rouverte : ${a.personne}`, "ALERTE"); }}>{t("a_reopen")}</Btn>}
+                {isAdmin && <Btn small kind="ghost" onClick={() => setAForm({ id: a.id, sejourId: a.sejourId || "", personne: a.personne || "", numDoc: a.numDoc || "", motif: a.motif || "", niveau: a.niveau || "ORANGE" })}>{t("b_edit")}</Btn>}
+                {isAdmin && <Btn small kind="danger" onClick={() => deleteAlert(a)}>{t("a_delete")}</Btn>}
               </div>
             );
           })}
@@ -1861,7 +2018,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       {tab === "watch" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
-            <SectionTitle>{t("w_add")}</SectionTitle>
+            <SectionTitle>{wForm.id ? t("w_edit") : t("w_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
               <Field label={t("f_nom")}><input className="sigch-input" style={inputStyle} value={wForm.nom} onChange={(e) => setWForm({ ...wForm, nom: e.target.value })} /></Field>
               <Field label={t("f_prenom")}><input className="sigch-input" style={inputStyle} value={wForm.prenom} onChange={(e) => setWForm({ ...wForm, prenom: e.target.value })} /></Field>
@@ -1873,7 +2030,10 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   <option value="ROUGE">{t("lvl_r")}</option>
                 </select>
               </Field>
-              <Btn kind="danger" onClick={addWatch}>{t("b_addfile")}</Btn>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Btn kind="danger" onClick={addWatch}>{wForm.id ? t("b_save") : t("b_addfile")}</Btn>
+                {wForm.id && <Btn kind="ghost" onClick={() => setWForm(W0)}>{t("b_cancel")}</Btn>}
+              </div>
             </div>
           </Card>
           <Card>
@@ -1885,6 +2045,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   <div style={{ fontWeight: 800 }}>{w.nom} {w.prenom} {w.numDoc && <span style={{ fontFamily: mono, fontWeight: 400, fontSize: 12 }}>({w.numDoc})</span>}</div>
                   <div style={{ fontSize: 12, color: C.gray }}>{w.motif} — {w.ajoutePar}, {fmtDT(w.date)}</div>
                 </div>
+                <Btn small kind="ghost" onClick={() => setWForm({ id: w.id, nom: w.nom || "", prenom: w.prenom || "", numDoc: w.numDoc || "", motif: w.motif || "", niveau: w.niveau || "ORANGE" })}>{t("b_edit")}</Btn>
                 <Btn small kind="ghost" onClick={() => { setWatchlist((p) => p.filter((x) => x.id !== w.id)); log(`Personne retirée du fichier des signalés : ${w.nom} ${w.prenom}`, "FICHIER"); }}>{t("b_remove")}</Btn>
               </div>
             ))}
@@ -1943,7 +2104,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       {isAdmin && tab === "hotels" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
-            <SectionTitle>{t("h_add")}</SectionTitle>
+            <SectionTitle>{hForm.id ? t("h_edit") : t("h_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
               <Field label={t("h_name")}><input className="sigch-input" style={inputStyle} value={hForm.nom} onChange={(e) => setHForm({ ...hForm, nom: e.target.value })} /></Field>
               <Field label={t("h_pref")}>
@@ -1970,8 +2131,11 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               <Field label={t("h_rooms")}><input type="number" style={inputStyle} value={hForm.chambres} onChange={(e) => setHForm({ ...hForm, chambres: e.target.value })} /></Field>
               <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 10, fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", color: C.head }}>{t("h_account")}</div>
               <Field label={t("login_id")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={hForm.login} onChange={(e) => setHForm({ ...hForm, login: e.target.value })} /></Field>
-              <Field label={t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={hForm.pass} onChange={(e) => setHForm({ ...hForm, pass: e.target.value })} /></Field>
-              <Btn onClick={addHotel}>{t("b_connect")}</Btn>
+              <Field label={hForm.id ? t("u_passkeep") : t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={hForm.pass} onChange={(e) => setHForm({ ...hForm, pass: e.target.value })} /></Field>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Btn onClick={saveHotel}>{hForm.id ? t("b_save") : t("b_connect")}</Btn>
+                {hForm.id && <Btn kind="ghost" onClick={() => { setHForm(H0); setHNotice(null); }}>{t("b_cancel")}</Btn>}
+              </div>
               {hNotice && (
                 <div style={{ borderRadius: 4, padding: "10px 12px", fontSize: 12.5, fontWeight: 600, background: hNotice.ok ? C.greenSoft : C.redSoft, color: hNotice.ok ? C.green : C.red }}>{hNotice.t}</div>
               )}
@@ -1986,6 +2150,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   <div style={{ fontSize: 12, color: C.gray }}>{h.ville}{h.prefecture ? " (" + h.prefecture + ")" : ""} — {h.quartier} · {h.chambres} {t("rooms_abbr")} · {h.tel}</div>
                 </div>
                 <Badge bg={h.actif ? C.greenSoft : C.redSoft} fg={h.actif ? C.green : C.red}>{h.actif ? t("h_active") : t("h_susp")}</Badge>
+                <Btn small kind="ghost" onClick={() => beginHotel(h)}>{t("b_edit")}</Btn>
                 <Btn small kind="ghost" onClick={() => setHotels((p) => p.map((x) => (x.id === h.id ? { ...x, actif: !x.actif } : x)))}>{h.actif ? t("b_susp") : t("b_react")}</Btn>
               </div>
             ))}
@@ -1996,7 +2161,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       {tab === "users" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
-            <SectionTitle>{t("u_add")}</SectionTitle>
+            <SectionTitle>{uForm.id ? t("u_edit") : t("u_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
               <Field label={t("u_role")}>
                 <select className="sigch-input" style={inputStyle} value={uForm.role} onChange={(e) => setUForm({ ...uForm, role: e.target.value })}>
@@ -2030,9 +2195,12 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                   </select>
                 </Field>
               )}
-              <Field label={t("login_id")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={uForm.login} onChange={(e) => setUForm({ ...uForm, login: e.target.value })} /></Field>
-              <Field label={t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={uForm.pass} onChange={(e) => setUForm({ ...uForm, pass: e.target.value })} /></Field>
-              <Btn onClick={addUser}>{t("b_create")}</Btn>
+              <Field label={t("login_id")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={uForm.login} disabled={!!uForm.id && (users.find((u) => u.id === uForm.id) || {}).login === "admin"} onChange={(e) => setUForm({ ...uForm, login: e.target.value })} /></Field>
+              <Field label={uForm.id ? t("u_passkeep") : t("login_pass")}><input className="sigch-input" style={{ ...inputStyle, fontFamily: mono }} value={uForm.pass} onChange={(e) => setUForm({ ...uForm, pass: e.target.value })} /></Field>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Btn onClick={saveUser}>{uForm.id ? t("b_save") : t("b_create")}</Btn>
+                {uForm.id && <Btn kind="ghost" onClick={() => { setUForm(U0); setUNotice(null); }}>{t("b_cancel")}</Btn>}
+              </div>
               {uNotice && (
                 <div style={{ borderRadius: 4, padding: "10px 12px", fontSize: 12.5, fontWeight: 600, background: uNotice.ok ? C.greenSoft : C.redSoft, color: uNotice.ok ? C.green : C.red }}>{uNotice.t}</div>
               )}
@@ -2050,6 +2218,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                     {u.nom}{h ? " — " + h.nom : ""}
                     {(u.dept || u.commissariat) && <div style={{ fontSize: 11 }}>{[u.dept, u.commissariat].filter(Boolean).join(" · ")}</div>}
                   </span>
+                  {isAdmin && <Btn small kind="ghost" onClick={() => beginUser(u)}>{t("b_edit")}</Btn>}
                   {u.login !== "admin" && (isAdmin || u.role !== "ADMIN") && <Btn small kind="ghost" onClick={() => delUser(u.id)}>{t("b_remove")}</Btn>}
                 </div>
               );
@@ -2662,26 +2831,34 @@ function SettingsPanel({ open, onClose }) {
 }
 
 export default function App() {
-  const [cfgState, setCfgState] = useState(loadCfg);
-  const langFromCfg = cfgState.lang || "fr";
-  const [lang, setLangState] = useState(langFromCfg);
+  const [mounted, setMounted] = useState(false);
+  const [cfgState, setCfgState] = useState(CFG_DEFAUT);
+  const [lang, setLangState] = useState("fr");
   const setLang = (l) => { setLangState(l); setCfgState((c) => ({ ...c, lang: l })); };
 
-  /* Thème effectif : auto suit le système */
-  const effTheme = cfgState.auto ? (prefersDark() ? "sombre" : "clair") : cfgState.theme;
+  useEffect(() => {
+    const saved = loadCfg();
+    setCfgState(saved);
+    if (saved.lang) setLangState(saved.lang);
+    setMounted(true);
+  }, []);
+
+  /* Premier rendu identique serveur/client, puis thème enregistré */
+  const effTheme = !mounted ? "clair" : (cfgState.auto ? (prefersDark() ? "sombre" : "clair") : cfgState.theme);
 
   /* Appliquer la configuration (palette, densité, animations, son) */
   applyTheme(effTheme, cfgState.accent);
   SOUND_ON = cfgState.sound !== false;
 
   useEffect(() => {
+    if (!mounted) return;
     try { localStorage.setItem(CFG_KEY, JSON.stringify(cfgState)); } catch (e) {}
     try {
       const sc = { compact: "14px", normal: "16px", large: "18px" }[cfgState.density] || "16px";
       document.documentElement.style.fontSize = sc;
       document.documentElement.dataset.anim = cfgState.anim === false ? "off" : "on";
     } catch (e) {}
-  }, [cfgState]);
+  }, [cfgState, mounted]);
 
   /* Suivre le thème système quand "auto" est actif */
   useEffect(() => {
