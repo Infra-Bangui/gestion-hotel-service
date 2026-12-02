@@ -245,6 +245,10 @@ const TR = {
   s_from:        { fr: "Entrée à partir du", en: "Check-in from", ru: "Въезд с" },
   s_to:          { fr: "Entrée jusqu'au", en: "Check-in until", ru: "Въезд по" },
   s_reset:       { fr: "Réinitialiser les filtres", en: "Reset filters", ru: "Сбросить фильтры" },
+  pg_search:     { fr: "Rechercher dans la liste", en: "Search this list", ru: "Поиск по списку" },
+  pg_prev:       { fr: "Précédent", en: "Previous", ru: "Назад" },
+  pg_next:       { fr: "Suivant", en: "Next", ru: "Далее" },
+  pg_empty:      { fr: "Aucun résultat pour cette recherche.", en: "No results for this search.", ru: "По этому запросу ничего не найдено." },
   s_present:     { fr: "Présents", en: "Present", ru: "В отеле" },
   s_out:         { fr: "Sortis", en: "Departed", ru: "Выехавшие" },
   s_flagged:     { fr: "Signalés", en: "Flagged", ru: "В розыске" },
@@ -1015,6 +1019,41 @@ function VInput({ kind, value, onChange, style, placeholder, type, disabled, lis
   );
 }
 
+const PAGE_SIZE = 8;
+
+function usePaged(items, hay) {
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const filtered = items.filter((item) => {
+    const n = norm(q);
+    return !n || norm(hay(item)).includes(n);
+  });
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
+  const safe = Math.min(page, pages);
+  const slice = filtered.slice((safe - 1) * PAGE_SIZE, safe * PAGE_SIZE);
+  return { q, setQ: (v) => { setQ(v); setPage(1); }, page: safe, setPage, pages, slice, total: filtered.length };
+}
+
+function ListBar({ q, setQ, page, setPage, pages, total, finder = true }) {
+  const t = useT();
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
+      {finder && (
+        <input className="sigch-input" style={{ ...inputStyle, flex: "1 1 200px", width: "auto" }} value={q} placeholder={t("pg_search")} onChange={(e) => setQ(e.target.value)} />
+      )}
+      <span style={{ fontSize: 12, color: C.gray, whiteSpace: "nowrap" }}>{total}</span>
+      {pages > 1 && (
+        <span style={{ display: "flex", gap: 6, alignItems: "center", marginLeft: "auto" }}>
+          <Btn small kind="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("pg_prev")}</Btn>
+          <span style={{ fontFamily: mono, fontSize: 12 }}>{page}/{pages}</span>
+          <Btn small kind="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t("pg_next")}</Btn>
+        </span>
+      )}
+    </div>
+  );
+}
+
 const inputStyle = {};
 Object.defineProperties(inputStyle, {
   border:     { enumerable: true, get: () => `1px solid ${C.line}` },
@@ -1300,14 +1339,23 @@ function toLocalInput(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog }) {
+function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog, browse = true, finder = true }) {
   /* fiche exportable pour chaque ligne */
   const t = useT();
+  const list = usePaged(rows, (s) => {
+    const h = hotels.find((x) => x.id === s.hotelId);
+    return [s.nom, s.prenom, s.numDoc, s.chambre, s.telephone, s.email, s.nationalite, h && h.nom, h && h.ville].join(" ");
+  });
+  const shown = browse ? list.slice : rows;
   if (!rows.length) return <div style={{ color: C.gray, fontSize: 13, padding: "18px 0" }}>{t("none")}</div>;
   const th = { textAlign: "left", fontSize: 10.5, letterSpacing: 0.8, textTransform: "uppercase", color: C.gray, padding: "8px 10px", borderBottom: `2px solid ${C.navy}` };
   const td = { padding: "9px 10px", fontSize: 13, borderBottom: `1px solid ${C.line}`, verticalAlign: "top" };
   return (
-    <div style={{ overflowX: "auto" }}>
+    <div>
+      {browse && <ListBar q={list.q} setQ={list.setQ} page={list.page} setPage={list.setPage} pages={list.pages} total={list.total} finder={finder} />}
+      {browse && list.total === 0 && <div style={{ color: C.gray, fontSize: 13, padding: "12px 0" }}>{t("pg_empty")}</div>}
+      {(!browse || list.total > 0) && (
+      <div style={{ overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr>
@@ -1326,7 +1374,7 @@ function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog })
           </tr>
         </thead>
         <tbody>
-          {rows.map((s) => {
+          {shown.map((s) => {
             const h = hotels.find((x) => x.id === s.hotelId);
             return (
               <tr key={s.id} className="sigch-row" style={{ background: s.signale ? C.redSoft : "transparent" }}>
@@ -1355,6 +1403,8 @@ function GuestTable({ rows, hotels, action, extra, showHotel, showExit, onLog })
           })}
         </tbody>
       </table>
+      </div>
+      )}
     </div>
   );
 }
@@ -1376,7 +1426,8 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
   const [rForm, setRForm] = useState({ nom: "", login: "", pass: "" });
   const [rNotice, setRNotice] = useState(null);
 
-  const receps = users.filter((u) => u.role === "HOTEL" && u.hotelId === hotel.id);
+  const receps = users.filter((u) => hotel && u.role === "HOTEL" && u.hotelId === hotel.id);
+  const recepList = usePaged(receps, (u) => `${u.login} ${u.nom}`);
   const addRecep = () => {
     if (!rForm.login || !rForm.pass || !rForm.nom) { setRNotice({ ok: false, t: t("u_need") }); return; }
     const fmt = badFormat([["affiche", rForm.nom], ["login", rForm.login], ["pass", rForm.pass]]);
@@ -1387,12 +1438,6 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
     log(`Compte réceptionniste créé : ${u.login} (${u.nom}) — ${hotel.nom}`, "COMPTE");
     setRNotice({ ok: true, t: t("rc_created") + u.login });
     setRForm({ nom: "", login: "", pass: "" });
-  };
-  const delRecep = (id) => {
-    const u = users.find((x) => x.id === id);
-    if (!u || u.id === user.id) return;
-    setUsers((p) => p.filter((x) => x.id !== id));
-    log(`Compte réceptionniste supprimé : ${u.login} — ${hotel.nom}`, "COMPTE");
   };
 
   const presents = sejours.filter((s) => s.hotelId === hotel.id && !s.sortie);
@@ -1552,13 +1597,13 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
           </Card>
           <Card>
             <SectionTitle>{t("rc_list")} — {hotel.nom}</SectionTitle>
-            {receps.map((u) => (
+            <ListBar q={recepList.q} setQ={recepList.setQ} page={recepList.page} setPage={recepList.setPage} pages={recepList.pages} total={recepList.total} />
+            {recepList.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
+            {recepList.slice.map((u) => (
               <div key={u.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${C.line}`, fontSize: 13, flexWrap: "wrap" }}>
                 <span style={{ fontFamily: mono, fontWeight: 700 }}>{u.login}</span>
                 <span style={{ color: C.gray, flex: 1 }}>{u.nom}</span>
-                {u.id === user.id
-                  ? <Badge bg={C.blueSoft} fg={C.navy}>{t("rc_self")}</Badge>
-                  : <Btn small kind="ghost" onClick={() => delRecep(u.id)}>{t("b_remove")}</Btn>}
+                {u.id === user.id && <Badge bg={C.blueSoft} fg={C.navy}>{t("rc_self")}</Badge>}
               </div>
             ))}
           </Card>
@@ -1631,6 +1676,13 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
     return Object.values(m).sort((a, b) => b.sejoursN - a.sejoursN || b.nuits - a.nuits);
   }, [sejours]);
   const freqShown = freqIntl.filter((g) => g.sejoursN >= freqMin);
+  const dashHotels = usePaged(hotels, (h) => `${h.nom} ${h.ville} ${h.quartier} ${h.tel}`);
+  const hotelList = usePaged(hotels, (h) => `${h.nom} ${h.ville} ${h.prefecture} ${h.quartier} ${h.tel} ${h.id}`);
+  const userList = usePaged(users, (u) => `${u.login} ${u.nom} ${u.role} ${u.dept || ""} ${u.commissariat || ""}`);
+  const watchList = usePaged(watchlist, (w) => `${w.nom} ${w.prenom} ${w.numDoc || ""} ${w.motif} ${w.niveau}`);
+  const alertList = usePaged(alerts, (a) => `${a.personne} ${a.numDoc} ${a.motif} ${a.niveau}`);
+  const journalList = usePaged(journalFiltre, (j) => `${j.msg} ${j.type} ${j.par || ""}`);
+  const freqList = usePaged(freqShown, (g) => `${g.nom} ${g.prenom} ${g.numDoc} ${g.nationalite}`);
 
   /* Journalisation différée des critères de recherche */
   const searchLogTimer = useRef(null);
@@ -1733,6 +1785,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   }, [tab, hForm.id]);
 
   const saveUser = () => {
+    if (!isAdmin) return;
     const fmt = badFormat([["affiche", uForm.nom], ["login", uForm.login], ["pass", uForm.pass]]);
     if (fmt) { setUNotice({ ok: false, t: t(fmt) }); return; }
     if (!uForm.login || !uForm.nom || (!uForm.id && !uForm.pass)) { setUNotice({ ok: false, t: t("u_need") }); return; }
@@ -1744,6 +1797,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       dept: uForm.role === "POLICE" ? uForm.dept : "",
       commissariat: uForm.role === "POLICE" ? uForm.commissariat : "" };
     if (uForm.id) {
+      if (!isAdmin) return;
       setUsers((p) => p.map((u) => (u.id === uForm.id ? { ...u, ...fields, pass: uForm.pass.trim() || u.pass } : u)));
       log(`Compte modifié : ${fields.login} (${fields.role}) — ${fields.nom}`, "ADMIN");
       setUNotice({ ok: true, t: t("u_saved") + fields.login });
@@ -1758,6 +1812,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   };
 
   const beginUser = (u) => {
+    if (!isAdmin) return;
     setUForm({ id: u.id, login: u.login, pass: "", role: u.role, nom: u.nom || "", hotelId: u.hotelId || "", dept: u.dept || "", commissariat: u.commissariat || "" });
     setUNotice(null);
   };
@@ -1805,6 +1860,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   };
 
   const delUser = (id) => {
+    if (!isAdmin) return;
     const u = users.find((x) => x.id === id);
     if (!u || u.login === "admin") return;
     setUsers((p) => p.filter((x) => x.id !== id));
@@ -1908,7 +1964,9 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, alignItems: "start" }}>
             <Card>
               <SectionTitle>{t("occupancy")}</SectionTitle>
-              {hotels.map((h) => {
+              <ListBar q={dashHotels.q} setQ={dashHotels.setQ} page={dashHotels.page} setPage={dashHotels.setPage} pages={dashHotels.pages} total={dashHotels.total} />
+              {dashHotels.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
+              {dashHotels.slice.map((h) => {
                 const n = presents.filter((s) => s.hotelId === h.id).length;
                 const pct = Math.min(100, Math.round((n / Math.max(1, h.chambres)) * 100));
                 return (
@@ -1950,6 +2008,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               <div style={{ color: C.gray, fontSize: 13, padding: "10px 0" }}>{t("freq_none")}</div>
             ) : (
               <div style={{ overflowX: "auto" }}>
+                <ListBar q={freqList.q} setQ={freqList.setQ} page={freqList.page} setPage={freqList.setPage} pages={freqList.pages} total={freqList.total} />
+                {freqList.total === 0 && <div style={{ color: C.gray, fontSize: 13, padding: "10px 0" }}>{t("pg_empty")}</div>}
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr>
@@ -1959,7 +2019,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                     </tr>
                   </thead>
                   <tbody>
-                    {freqShown.map((g, i) => {
+                    {freqList.slice.map((g, i) => {
                       const h = hotels.find((x) => x.id === g.dernierHotel);
                       const frequent = g.sejoursN >= 3 || g.nuits >= 15;
                       const tdf = { padding: "9px 10px", fontSize: 13, borderBottom: `1px solid ${C.line}`, verticalAlign: "top" };
@@ -1982,7 +2042,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           </Card>
           <Card>
             <SectionTitle>{t("last_entries")}</SectionTitle>
-            <GuestTable rows={[...sejours].sort((a, b) => b.entree.localeCompare(a.entree)).slice(0, 6)} hotels={hotels} showHotel onLog={log} />
+            <GuestTable rows={[...sejours].sort((a, b) => b.entree.localeCompare(a.entree)).slice(0, 6)} hotels={hotels} showHotel onLog={log} browse={false} />
           </Card>
         </>
       )}
@@ -2061,7 +2121,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               </div>
             </Card>
           )}
-          <GuestTable rows={results} hotels={hotels} showHotel showExit onLog={log}
+          <GuestTable rows={results} hotels={hotels} showHotel showExit onLog={log} finder={false}
             extra={isAdmin ? (s) => <Btn small kind="ghost" onClick={() => setSForm({ id: s.id, nom: s.nom, prenom: s.prenom, numDoc: s.numDoc, chambre: s.chambre || "", motif: s.motif || "", nationalite: s.nationalite || "", entree: toLocalInput(s.entree), sortie: toLocalInput(s.sortie) })}>{t("b_edit")}</Btn> : null} />
         </Card>
       )}
@@ -2069,7 +2129,9 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       {tab === "alerts" && (
         <Card>
           <SectionTitle>{t("a_title")}</SectionTitle>
+          <ListBar q={alertList.q} setQ={alertList.setQ} page={alertList.page} setPage={alertList.setPage} pages={alertList.pages} total={alertList.total} />
           {alerts.length === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("a_none")}</div>}
+          {alerts.length > 0 && alertList.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
           {isAdmin && aForm && (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14, padding: 12, border: `1px solid ${C.line}`, borderRadius: 6 }}>
               <Field label={t("f_nom")}><VInput kind="personne" value={aForm.personne} onChange={(e) => setAForm({ ...aForm, personne: e.target.value })} /></Field>
@@ -2087,7 +2149,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               </div>
             </div>
           )}
-          {alerts.map((a) => {
+          {alertList.slice.map((a) => {
             const h = hotels.find((x) => x.id === a.hotelId);
             return (
               <div key={a.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 14px", borderRadius: 6, marginBottom: 8, background: a.traitee ? C.card : C.redSoft, border: `1px solid ${a.traitee ? C.line : C.red}`, flexWrap: "wrap" }}>
@@ -2131,7 +2193,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           </Card>
           <Card>
             <SectionTitle>{t("w_list")}</SectionTitle>
-            {watchlist.map((w) => (
+            <ListBar q={watchList.q} setQ={watchList.setQ} page={watchList.page} setPage={watchList.setPage} pages={watchList.pages} total={watchList.total} />
+            {watchList.slice.map((w) => (
               <div key={w.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.line}` }}>
                 <Badge bg={w.niveau === "ROUGE" ? C.red : C.amber} fg="#fff">{w.niveau}</Badge>
                 <div style={{ flex: 1 }}>
@@ -2143,6 +2206,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               </div>
             ))}
             {watchlist.length === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("w_empty")}</div>}
+            {watchlist.length > 0 && watchList.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
           </Card>
         </div>
       )}
@@ -2179,7 +2243,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
             <div style={{ fontSize: 12, color: C.gray }}>{journalFiltre.length} {t("j_count")}</div>
             <Btn small kind="ghost" onClick={() => setJf({ type: "", par: "", texte: "", du: "", au: "" })}>{t("s_reset")}</Btn>
           </div>
-          {journalFiltre.map((j, i) => (
+          <ListBar finder={false} q={journalList.q} setQ={journalList.setQ} page={journalList.page} setPage={journalList.setPage} pages={journalList.pages} total={journalList.total} />
+          {journalList.slice.map((j, i) => (
             <div key={j.date + i} style={{ display: "flex", gap: 10, padding: "8px 0", borderBottom: `1px solid ${C.line}`, fontSize: 13, alignItems: "center" }}>
               <span style={{ fontFamily: mono, fontSize: 11.5, color: C.gray, whiteSpace: "nowrap" }}>{fmtDT(j.date)}</span>
               <Badge bg={j.type === "ALERTE" ? C.red : j.type === "ENTREE" ? C.greenSoft : j.type === "SORTIE" ? C.line : j.type === "COMPTE" ? C.amberSoft : j.type === "EXPORT" ? C.goldSoft : j.type === "RECHERCHE" ? C.blueSoft : j.type === "CONSULTATION" ? C.blueSoft : C.blueSoft} fg={j.type === "ALERTE" ? "#fff" : C.head}>{j.type}</Badge>
@@ -2238,7 +2303,9 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
           </Card>
           <Card>
             <SectionTitle>{t("h_list")}</SectionTitle>
-            {hotels.map((h) => (
+            <ListBar q={hotelList.q} setQ={hotelList.setQ} page={hotelList.page} setPage={hotelList.setPage} pages={hotelList.pages} total={hotelList.total} />
+            {hotelList.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
+            {hotelList.slice.map((h) => (
               <div key={h.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: `1px solid ${C.line}`, flexWrap: "wrap" }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ fontWeight: 800 }}>{h.nom} <span style={{ fontFamily: mono, fontSize: 11, color: C.gray }}>{h.id}</span></div>
@@ -2254,8 +2321,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       )}
 
       {tab === "users" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
-          <Card>
+        <div style={{ display: "grid", gridTemplateColumns: isAdmin ? "1fr 1.6fr" : "1fr", gap: 16, alignItems: "start" }}>
+          {isAdmin && <Card>
             <SectionTitle>{uForm.id ? t("u_edit") : t("u_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
               <Field label={t("u_role")}>
@@ -2300,10 +2367,12 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                 <div style={{ borderRadius: 4, padding: "10px 12px", fontSize: 12.5, fontWeight: 600, background: uNotice.ok ? C.greenSoft : C.redSoft, color: uNotice.ok ? C.green : C.red }}>{uNotice.t}</div>
               )}
             </div>
-          </Card>
+          </Card>}
           <Card>
             <SectionTitle>{t("u_list")}</SectionTitle>
-            {users.map((u) => {
+            <ListBar q={userList.q} setQ={userList.setQ} page={userList.page} setPage={userList.setPage} pages={userList.pages} total={userList.total} />
+            {userList.total === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("pg_empty")}</div>}
+            {userList.slice.map((u) => {
               const h = u.hotelId ? hotels.find((x) => x.id === u.hotelId) : null;
               return (
                 <div key={u.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "9px 0", borderBottom: `1px solid ${C.line}`, fontSize: 13, flexWrap: "wrap" }}>
@@ -2314,7 +2383,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                     {(u.dept || u.commissariat) && <div style={{ fontSize: 11 }}>{[u.dept, u.commissariat].filter(Boolean).join(" · ")}</div>}
                   </span>
                   {isAdmin && <Btn small kind="ghost" onClick={() => beginUser(u)}>{t("b_edit")}</Btn>}
-                  {u.login !== "admin" && (isAdmin || u.role !== "ADMIN") && <Btn small kind="ghost" onClick={() => delUser(u.id)}>{t("b_remove")}</Btn>}
+                  {isAdmin && u.login !== "admin" && <Btn small kind="ghost" onClick={() => delUser(u.id)}>{t("b_remove")}</Btn>}
                 </div>
               );
             })}
