@@ -1513,6 +1513,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
   const [aForm, setAForm] = useState(null);
   const [sForm, setSForm] = useState(null);
   const [purgeAsk, setPurgeAsk] = useState(false);
+  const hotelFormRef = useRef(null);
   const [repJours, setRepJours] = useState(30);
   const [jf, setJf] = useState({ type: "", par: "", texte: "", du: "", au: "" });
   const jTypes = useMemo(() => [...new Set(journal.map((j) => j.type))].sort(), [journal]);
@@ -1644,7 +1645,14 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
     const account = users.find((u) => u.role === "HOTEL" && u.hotelId === h.id);
     setHForm({ id: h.id, nom: h.nom || "", prefecture: h.prefecture || "", ville: h.ville || "", quartier: h.quartier || "", tel: h.tel || "", chambres: h.chambres || "", login: account ? account.login : "", pass: "" });
     setHNotice(null);
+    setTab("hotels");
   };
+
+  useEffect(() => {
+    if (tab === "hotels" && hForm.id && hotelFormRef.current) {
+      hotelFormRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [tab, hForm.id]);
 
   const saveUser = () => {
     if (!uForm.login || !uForm.nom || (!uForm.id && !uForm.pass)) { setUNotice({ ok: false, t: t("u_need") }); return; }
@@ -1822,10 +1830,13 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                 const n = presents.filter((s) => s.hotelId === h.id).length;
                 const pct = Math.min(100, Math.round((n / Math.max(1, h.chambres)) * 100));
                 return (
-                  <div key={h.id} style={{ marginBottom: 12, cursor: "pointer" }} onClick={() => goSearch({ hotelId: h.id })} title="→">
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 3 }}>
-                      <span><strong>{h.nom}</strong> <span style={{ color: C.gray }}>— {h.ville}</span></span>
-                      <span style={{ fontFamily: mono, fontSize: 12 }}>{n} {t("present_count")}</span>
+                  <div key={h.id} style={{ marginBottom: 12 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: 13, marginBottom: 3 }}>
+                      <span style={{ cursor: "pointer" }} onClick={() => goSearch({ hotelId: h.id })} title="→"><strong>{h.nom}</strong> <span style={{ color: C.gray }}>— {h.ville}</span></span>
+                      <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        {isAdmin && <Btn small kind="ghost" onClick={() => beginHotel(h)}>{t("b_edit")}</Btn>}
+                        <span style={{ fontFamily: mono, fontSize: 12, cursor: "pointer" }} onClick={() => goSearch({ hotelId: h.id })}>{n} {t("present_count")}</span>
+                      </span>
                     </div>
                     <div style={{ height: 8, background: C.blueSoft, borderRadius: 4 }}>
                       <div style={{ height: 8, width: pct + "%", background: `linear-gradient(90deg, ${C.navy}, ${C.gold})`, borderRadius: 4 }} />
@@ -2104,6 +2115,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
       {isAdmin && tab === "hotels" && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 16, alignItems: "start" }}>
           <Card>
+            <div ref={hotelFormRef}>
             <SectionTitle>{hForm.id ? t("h_edit") : t("h_add")}</SectionTitle>
             <div style={{ display: "grid", gap: 10 }}>
               <Field label={t("h_name")}><input className="sigch-input" style={inputStyle} value={hForm.nom} onChange={(e) => setHForm({ ...hForm, nom: e.target.value })} /></Field>
@@ -2114,9 +2126,9 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                 </select>
               </Field>
               <Field label={t("h_city")}>
-                <select className="sigch-input" style={inputStyle} value={hForm.ville} disabled={!hForm.prefecture} onChange={(e) => setHForm({ ...hForm, ville: e.target.value, quartier: "" })}>
+                <select className="sigch-input" style={inputStyle} value={hForm.ville} disabled={!hForm.prefecture && !hForm.ville} onChange={(e) => setHForm({ ...hForm, ville: e.target.value, quartier: "" })}>
                   <option value="">{t("h_pick")}</option>
-                  {(CAR_GEO[hForm.prefecture] || []).map((v) => <option key={v} value={v}>{v}</option>)}
+                  {(hForm.ville && !(CAR_GEO[hForm.prefecture] || []).includes(hForm.ville) ? [hForm.ville] : []).concat(CAR_GEO[hForm.prefecture] || []).map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </Field>
               <Field label={t("h_district")}>
@@ -2139,6 +2151,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               {hNotice && (
                 <div style={{ borderRadius: 4, padding: "10px 12px", fontSize: 12.5, fontWeight: 600, background: hNotice.ok ? C.greenSoft : C.redSoft, color: hNotice.ok ? C.green : C.red }}>{hNotice.t}</div>
               )}
+            </div>
             </div>
           </Card>
           <Card>
@@ -2283,11 +2296,41 @@ function beep() {
 function NotifBell({ alerts, hotels, onOpenAlerts }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const nonTraitees = alerts.filter((a) => !a.traitee);
+  const [box, setBox] = useState(null);
+  const btnRef = useRef(null);
+  const panelRef = useRef(null);
+  const nonTraitees = (alerts || []).filter((a) => a && !a.traitee);
+
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = btnRef.current && btnRef.current.getBoundingClientRect();
+      if (!r) return;
+      setBox({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+    };
+    place();
+    const onDoc = (e) => {
+      if (btnRef.current && btnRef.current.contains(e.target)) return;
+      if (panelRef.current && panelRef.current.contains(e.target)) return;
+      setOpen(false);
+    };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
+
   return (
-    <div style={{ position: "relative" }}>
+    <div>
       <style>{`@keyframes notifpulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }`}</style>
-      <button onClick={() => setOpen((o) => !o)} title={t("notif_title")}
+      <button ref={btnRef} onClick={() => setOpen((o) => !o)} title={t("notif_title")}
         style={{ position: "relative", background: "none", border: `1px solid ${C.gold}`, borderRadius: 6, cursor: "pointer", padding: "7px 10px", fontSize: 17, lineHeight: 1 }}>
         🔔
         {nonTraitees.length > 0 && (
@@ -2296,8 +2339,8 @@ function NotifBell({ alerts, hotels, onOpenAlerts }) {
           </span>
         )}
       </button>
-      {open && (
-        <div style={{ position: "absolute", right: 0, top: "calc(100% + 8px)", width: 340, maxWidth: "86vw", background: C.card, color: C.ink, border: `1px solid ${C.line}`, borderTop: `3px solid ${C.red}`, borderRadius: 6, boxShadow: "0 10px 28px rgba(0,0,0,.28)", zIndex: 50 }}>
+      {open && box && (
+        <div ref={panelRef} style={{ position: "fixed", top: box.top, right: box.right, width: 340, maxWidth: "86vw", background: C.card, color: C.ink, border: `1px solid ${C.line}`, borderTop: `3px solid ${C.red}`, borderRadius: 6, boxShadow: "0 10px 28px rgba(0,0,0,.28)", zIndex: 80 }}>
           <div style={{ padding: "10px 12px", fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", color: C.head, borderBottom: `1px solid ${C.line}` }}>{t("notif_title")}</div>
           <div style={{ maxHeight: 300, overflowY: "auto" }}>
             {nonTraitees.length === 0 && <div style={{ padding: 14, fontSize: 12.5, color: C.gray }}>{t("notif_none")}</div>}
@@ -2703,7 +2746,7 @@ function Shell() {
     <div style={{ minHeight: "100vh", background: C.paper, color: C.ink, fontFamily: "'Segoe UI', system-ui, Arial, sans-serif", position: "relative" }}>
       <GlobalStyles />
       <Filigrane opacity={0.045} />
-      <header style={{ background: C.navy, color: "#fff", borderBottom: `3px solid ${C.gold}`, position: "relative", zIndex: 1 }}>
+      <header style={{ background: C.navy, color: "#fff", borderBottom: `3px solid ${C.gold}`, position: "relative", zIndex: 40 }}>
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "10px 20px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
           <ArmoiriesRCA size={48} />
           <div style={{ flex: 1, minWidth: 220 }}>
