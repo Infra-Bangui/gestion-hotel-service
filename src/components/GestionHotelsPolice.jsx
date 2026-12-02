@@ -8,6 +8,7 @@ import {
   SHOW_DEMO_ACCOUNTS,
   sanitizeUser,
 } from "@/lib/security";
+import { readCard } from "@/lib/identity";
 import { parseMRZ } from "@/lib/mrz";
 import { preloadMrzReader, readMrzFromSource } from "@/lib/scan-image";
 
@@ -217,6 +218,7 @@ const TR = {
   scan_verified_noname: { fr: "Numéro, date et nationalité confirmés. Le nom n'est pas assez net : saisissez-le.", en: "Number, date and nationality are confirmed. The name is not sharp enough: type it.", ru: "Номер, дата и гражданство подтверждены. Имя нечёткое: введите его." },
   scan_uncertain:{ fr: "La photo ne contient pas de bande lisible. Rapprochez le passeport ou la CNI et relancez.", en: "The photo has no readable code line. Move the passport or ID closer and scan again.", ru: "На фото нет читаемой строки. Приблизьте документ и повторите." },
   scan_prefilled:{ fr: "Photo lue — champs préremplis. Vérifiez le nom et le numéro avant d'enregistrer.", en: "Photo read — fields filled in. Check the name and number before saving.", ru: "Фото прочитано — поля заполнены. Проверьте имя и номер перед сохранением." },
+  scan_partial:  { fr: "Une partie des champs est remplie. Le texte complet est sous la photo : complétez ce qui manque.", en: "Some fields are filled. The full text is under the photo: complete what is missing.", ru: "Часть полей заполнена. Полный текст под фото: дополните недостающее." },
   scan_reading:  { fr: "Photo figée, extraction des champs…", en: "Photo frozen, reading the fields…", ru: "Фото зафиксировано, чтение полей…" },
   scan_ocr_err:  { fr: "Lecture automatique indisponible — importez une photo ou saisissez la MRZ.", en: "Automatic reading unavailable — import a photo or type the MRZ.", ru: "Авточтение недоступно — загрузите фото или введите MRZ." },
   scan_cam:      { fr: "📷 Ouvrir la caméra", en: "📷 Open camera", ru: "📷 Открыть камеру" },
@@ -1165,7 +1167,8 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
   const [camErr, setCamErr] = useState("");
   const [reading, setReading] = useState(false);
   const [server, setServer] = useState("wait");
-  const [found, setFound] = useState([]);
+  const [readout, setReadout] = useState("");
+  const [cardView, setCardView] = useState(null);
   const [mrz, setMrz] = useState("");
   const [mrzMsg, setMrzMsg] = useState(null);
   const videoRef = useRef(null);
@@ -1368,34 +1371,44 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     setCamErr("");
     setCamWanted(true);
   };
-  const fillFromScan = (raw) => {
-    const strict = parseMRZ(raw, { requireCheck: true });
-    const parsed = strict || parseMRZ(raw);
-    if (!parsed) {
-      const rough = String(raw || "").toUpperCase().split(/[\r\n]+/).map((line) => line.replace(/[^A-Z0-9<]/g, "")).filter((line) => line.length >= 20);
-      if (rough.length) setMrz(rough.slice(0, 3).join("\n"));
+  const fillFromScan = (mrzRaw, plain) => {
+    const mrzCandidate = /<</.test(String(mrzRaw || "")) ? mrzRaw : "";
+    const strict = mrzCandidate ? parseMRZ(mrzCandidate, { requireCheck: true }) : null;
+    const parsed = strict || (mrzCandidate ? parseMRZ(mrzCandidate) : null);
+    const card = readCard(plain || "");
+    setCardView(card);
+    if (parsed) setMrz(parsed.lines.join("\n"));
+    const payload = {};
+    const take = (key, value) => { if (value) payload[key] = value; };
+    if (card) {
+      ["nom", "prenom", "sexe", "dateNaissance", "nationalite", "typeDoc", "numDoc"].forEach((key) => take(key, card[key]));
+    }
+    if (parsed) {
+      Object.entries(parsed).forEach(([key, value]) => {
+        if (key === "lines") return;
+        if (strict) take(key, value);
+        else if (value && !payload[key]) payload[key] = value;
+      });
+    }
+    if (!Object.keys(payload).length) {
       setMrzMsg({ ok: false, t: t("scan_uncertain") });
       return;
     }
-    const { lines, ...identity } = parsed;
-    setMrz(lines.join("\n"));
-    const payload = {};
-    Object.entries(identity).forEach(([key, value]) => { if (value) payload[key] = value; });
-    const country = COUNTRIES.find((c) => c[1] === identity.nationalite);
+    const country = COUNTRIES.find((c) => c[1] === payload.nationalite);
     if (country) payload.telPrefix = country[2];
-    const stamp = `${payload.typeDoc}|${payload.numDoc}|${payload.nom}|${payload.dateNaissance}`;
+    const stamp = `${payload.typeDoc}|${payload.numDoc}|${payload.nom}|${payload.prenom}|${payload.dateNaissance}`;
     if (lastKey.current !== stamp) {
       lastKey.current = stamp;
       onDataRef.current(payload);
       beep();
     }
-    setMrzMsg({ ok: true, t: t(strict ? "scan_verified" : "scan_prefilled") });
+    const missing = !payload.nom || !payload.prenom || !payload.dateNaissance;
+    setMrzMsg({ ok: true, t: t(missing ? "scan_partial" : (strict ? "scan_verified" : "scan_prefilled")) });
     setStatus({ kind: "ok", msg: t("x50_filled") });
   };
   const readCanvas = async (canvas) => {
     const image = canvas.toDataURL("image/jpeg", 0.92);
     setPhoto(image);
-    setFound([]);
     setMrzMsg({ ok: true, t: t("scan_reading") });
     const res = await fetch("/api/mrz", {
       method: "POST",
@@ -1405,7 +1418,6 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     });
     if (!res.ok) {
       setServer("down");
-      setFound([]);
       setPhoto(image);
       setMrzMsg({ ok: false, t: t("scan_server_down") });
       return;
@@ -1413,19 +1425,10 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     setServer("ok");
     const data = await res.json();
     const lines = Array.isArray(data.lines) ? data.lines : [];
-    const mrzLines = lines.filter((line) => line && line.mrz);
-    const ctx = canvas.getContext("2d");
-    ctx.lineWidth = Math.max(2, canvas.width / 280);
-    ctx.strokeStyle = "#1F8A4C";
-    mrzLines.forEach((z) => {
-      if (!(z.x1 > z.x0) || !(z.y1 > z.y0)) return;
-      ctx.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
-    });
+    const plain = (data.text && String(data.text).trim()) || lines.map((line) => line && line.text).filter(Boolean).join("\n");
+    setReadout(plain);
     setPhoto(canvas.toDataURL("image/jpeg", 0.9));
-    setFound(mrzLines);
-    const marked = mrzLines.map((line) => line.text).join("\n");
-    const blob = [data.mrzText, marked].filter(Boolean).join("\n");
-    if (blob) fillFromScan(blob);
+    if (plain || data.mrzText) fillFromScan(data.mrzText || "", plain);
     else setMrzMsg({ ok: false, t: t("scan_nozone") });
   };
   const waitForVideo = () => new Promise((resolve) => {
@@ -1541,16 +1544,31 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         {camOn ? <Btn small kind="ghost" onClick={closeCam}>{t("scan_close")}</Btn> : <Btn small kind="ghost" onClick={openCam}>{t("scan_cam")}</Btn>}
         <Btn small kind="ghost" onClick={() => fileRef.current && fileRef.current.click()}>{t("scan_import")}</Btn>
         <input ref={fileRef} type="file" accept="image/*" onChange={onFile} style={{ display: "none" }} />
-        {photo && <Btn small kind="ghost" onClick={() => { setPhoto(null); setFound([]); }}>{t("scan_remove")}</Btn>}
+        {photo && <Btn small kind="ghost" onClick={() => { setPhoto(null); setReadout(""); setCardView(null); }}>{t("scan_remove")}</Btn>}
       </div>
       {reading && <div style={{ color: C.navy, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{t("scan_reading")}</div>}
       {camErr && <div style={{ color: C.red, fontSize: 12, marginBottom: 8 }}>{camErr}</div>}
       {camOn && <video ref={videoRef} className="sigch-video" muted playsInline style={{ width: "100%", maxHeight: 260, borderRadius: 4, background: "#000", marginBottom: 8, objectFit: "contain" }} />}
-      {photo && <img src={photo} alt="scan" style={{ maxHeight: 220, borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block" }} />}
-      {found.length > 0 && (
-        <div style={{ fontFamily: mono, fontSize: 11, color: C.navy, marginBottom: 8, maxHeight: 90, overflow: "auto" }}>
-          {found.map((line, i) => <div key={i}>{line.text}</div>)}
+      {photo && <img src={photo} alt="scan" style={{ width: "100%", height: "auto", maxHeight: "70vh", objectFit: "contain", borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block", background: "#000" }} />}
+      {cardView && (
+        <div style={{ fontSize: 14, lineHeight: 1.45, marginBottom: 8, overflowWrap: "anywhere" }}>
+          {[
+            ["Nom", cardView.nom],
+            ["Prénom", cardView.prenom],
+            ["Naissance", cardView.dateNaissance],
+            ["Lieu", cardView.lieu],
+            ["Sexe", cardView.sexe],
+            ["N°", cardView.numDoc],
+            ["Nationalité", cardView.nationalite],
+            ["Pièce", cardView.typeDoc],
+            ["Filiation", cardView.filiation],
+          ].filter(([, value]) => value).map(([label, value]) => (
+            <div key={label}><b>{label}.</b> {value}</div>
+          ))}
         </div>
+      )}
+      {readout && (
+        <div className="sigch-readout" style={{ fontSize: 13, lineHeight: 1.4, color: C.navy, marginBottom: 8, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{readout}</div>
       )}
       <div style={{ borderTop: `1px dashed ${C.gray}`, margin: "10px 0", paddingTop: 10 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 }}>{t("portrait_lbl")}</div>
@@ -1569,7 +1587,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
       <div style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, margin: "6px 0 4px" }}>{t("mrz_label")}</div>
       <textarea value={mrz} onChange={onMrzChange} rows={3} spellCheck={false}
         placeholder={"P<CAFKOSSI<<JEAN<BAPTISTE<<<<<<<<<<<<<<<<<<<\nCA12345672CAF8503127M3101012<<<<<<<<<<<<<<06"}
-        style={{ ...inputStyle, fontFamily: mono, fontSize: 12.5, letterSpacing: 1, background: "#0E1728", color: C.goldSoft, border: "none" }} />
+        style={{ ...inputStyle, width: "100%", maxWidth: "100%", boxSizing: "border-box", fontFamily: mono, fontSize: 12.5, letterSpacing: 0.4, background: "#0E1728", color: C.goldSoft, border: "none", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }} />
       {mrzMsg && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: mrzMsg.ok ? C.green : C.red }}>{mrzMsg.t}</div>}
     </div>
   );

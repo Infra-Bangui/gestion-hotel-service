@@ -60,7 +60,13 @@ textarea {
   }
 
   .sigch-main {
-    padding: 12px !important;
+    padding: 12px 12px 80px !important;
+  }
+
+  .sigch-readout,
+  textarea {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .sigch-head {
