@@ -207,7 +207,7 @@ const TR = {
   x50_absent:    { fr: "Pas de lecteur sur ce poste. La caméra lit le document et la MRZ automatiquement.", en: "No reader on this workstation. The camera reads the document and the MRZ automatically.", ru: "На этом посту нет считывателя. Камера читает документ и MRZ автоматически." },
   x50_filled:    { fr: "Document lu — champs remplis automatiquement. Vérifiez avant enregistrement.", en: "Document read — fields auto-filled. Verify before saving.", ru: "Документ считан — поля заполнены. Проверьте перед сохранением." },
   x50_badmrz:    { fr: "Lecture reçue mais MRZ non reconnue — repositionnez le document.", en: "Read received but MRZ not recognized — reposition the document.", ru: "Данные получены, но MRZ не распознана — поправьте документ." },
-  scan_live:     { fr: "Cadrez le passeport ou la CNI, puis appuyez sur Scanner. Les zones de texte du cadre sont lues toutes seules.", en: "Frame the passport or ID card, then press Scan. Text areas in the frame are read automatically.", ru: "Поместите паспорт или удостоверение в кадр и нажмите Сканер. Текстовые зоны читаются сами." },
+  scan_live:     { fr: "Cadrez le passeport ou la CNI, puis appuyez sur Scanner. La photo est figée, puis les champs de la fiche sont remplis.", en: "Frame the passport or ID card, then press Scan. The photo is frozen, then the form fields are filled.", ru: "Поместите паспорт или удостоверение в кадр и нажмите Сканер. Фото фиксируется, затем поля заполняются." },
   scan_btn:      { fr: "Scanner", en: "Scan", ru: "Сканер" },
   scan_server_ok:{ fr: "Serveur MRZ prêt.", en: "MRZ server ready.", ru: "Сервер MRZ готов." },
   scan_server_down:{ fr: "Le serveur MRZ ne répond pas.", en: "The MRZ server is not responding.", ru: "Сервер MRZ не отвечает." },
@@ -215,8 +215,9 @@ const TR = {
   scan_zones:    { fr: "Zones de texte récupérées. La bande MRZ n'est pas confirmée.", en: "Text areas captured. The MRZ is not confirmed.", ru: "Текстовые зоны считаны. MRZ не подтверждена." },
   scan_verified: { fr: "Bande confirmée. Relisez le nom, puis enregistrez.", en: "MRZ confirmed. Check the name, then save.", ru: "MRZ подтверждена. Проверьте имя и сохраните." },
   scan_verified_noname: { fr: "Numéro, date et nationalité confirmés. Le nom n'est pas assez net : saisissez-le.", en: "Number, date and nationality are confirmed. The name is not sharp enough: type it.", ru: "Номер, дата и гражданство подтверждены. Имя нечёткое: введите его." },
-  scan_uncertain:{ fr: "Lecture non confirmée : la fiche n'a pas été modifiée. Rapprochez la bande MRZ et relancez le scan.", en: "Reading not confirmed: the form was left unchanged. Move the MRZ closer and scan again.", ru: "Чтение не подтверждено: карточка не изменена. Приблизьте MRZ и повторите." },
-  scan_reading:  { fr: "Lecture de la MRZ…", en: "Reading the MRZ…", ru: "Чтение MRZ…" },
+  scan_uncertain:{ fr: "La photo ne contient pas de bande lisible. Rapprochez le passeport ou la CNI et relancez.", en: "The photo has no readable code line. Move the passport or ID closer and scan again.", ru: "На фото нет читаемой строки. Приблизьте документ и повторите." },
+  scan_prefilled:{ fr: "Photo lue — champs préremplis. Vérifiez le nom et le numéro avant d'enregistrer.", en: "Photo read — fields filled in. Check the name and number before saving.", ru: "Фото прочитано — поля заполнены. Проверьте имя и номер перед сохранением." },
+  scan_reading:  { fr: "Photo figée, extraction des champs…", en: "Photo frozen, reading the fields…", ru: "Фото зафиксировано, чтение полей…" },
   scan_ocr_err:  { fr: "Lecture automatique indisponible — importez une photo ou saisissez la MRZ.", en: "Automatic reading unavailable — import a photo or type the MRZ.", ru: "Авточтение недоступно — загрузите фото или введите MRZ." },
   scan_cam:      { fr: "📷 Ouvrir la caméra", en: "📷 Open camera", ru: "📷 Открыть камеру" },
   scan_capture:  { fr: "Capturer", en: "Capture", ru: "Снять" },
@@ -1367,31 +1368,35 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     setCamErr("");
     setCamWanted(true);
   };
-  const fillFromScan = (raw, nameConfirmed) => {
-    const parsed = parseMRZ(raw, { requireCheck: true });
+  const fillFromScan = (raw) => {
+    const strict = parseMRZ(raw, { requireCheck: true });
+    const parsed = strict || parseMRZ(raw);
     if (!parsed) {
-      const shown = parseMRZ(raw);
       const rough = String(raw || "").toUpperCase().split(/[\r\n]+/).map((line) => line.replace(/[^A-Z0-9<]/g, "")).filter((line) => line.length >= 20);
-      if (shown) setMrz(shown.lines.join("\n"));
-      else if (rough.length) setMrz(rough.slice(0, 3).join("\n"));
+      if (rough.length) setMrz(rough.slice(0, 3).join("\n"));
       setMrzMsg({ ok: false, t: t("scan_uncertain") });
       return;
     }
-    const { lines, nom, prenom, ...rest } = parsed;
+    const { lines, ...identity } = parsed;
     setMrz(lines.join("\n"));
-    const identity = nameConfirmed ? { nom, prenom, ...rest } : rest;
-    const key = `${identity.typeDoc}|${identity.numDoc}|${identity.dateNaissance}|${nameConfirmed ? nom : ""}`;
-    if (lastKey.current !== key) {
-      lastKey.current = key;
-      const country = COUNTRIES.find((c) => c[1] === identity.nationalite);
-      onDataRef.current({ ...identity, ...(country ? { telPrefix: country[2] } : {}) });
+    const payload = {};
+    Object.entries(identity).forEach(([key, value]) => { if (value) payload[key] = value; });
+    const country = COUNTRIES.find((c) => c[1] === identity.nationalite);
+    if (country) payload.telPrefix = country[2];
+    const stamp = `${payload.typeDoc}|${payload.numDoc}|${payload.nom}|${payload.dateNaissance}`;
+    if (lastKey.current !== stamp) {
+      lastKey.current = stamp;
+      onDataRef.current(payload);
       beep();
     }
-    setMrzMsg({ ok: true, t: t(nameConfirmed ? "scan_verified" : "scan_verified_noname") });
+    setMrzMsg({ ok: true, t: t(strict ? "scan_verified" : "scan_prefilled") });
     setStatus({ kind: "ok", msg: t("x50_filled") });
   };
   const readCanvas = async (canvas) => {
     const image = canvas.toDataURL("image/jpeg", 0.92);
+    setPhoto(image);
+    setFound([]);
+    setMrzMsg({ ok: true, t: t("scan_reading") });
     const res = await fetch("/api/mrz", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -1408,19 +1413,20 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     setServer("ok");
     const data = await res.json();
     const lines = Array.isArray(data.lines) ? data.lines : [];
+    const mrzLines = lines.filter((line) => line && line.mrz);
     const ctx = canvas.getContext("2d");
-    ctx.lineWidth = Math.max(2, canvas.width / 320);
-    lines.forEach((z) => {
-      if (!z || !(z.x1 > z.x0) || !(z.y1 > z.y0)) return;
-      ctx.strokeStyle = z.mrz ? "#1F8A4C" : "#C9A227";
+    ctx.lineWidth = Math.max(2, canvas.width / 280);
+    ctx.strokeStyle = "#1F8A4C";
+    mrzLines.forEach((z) => {
+      if (!(z.x1 > z.x0) || !(z.y1 > z.y0)) return;
       ctx.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
     });
     setPhoto(canvas.toDataURL("image/jpeg", 0.9));
-    setFound(lines);
-    const marked = lines.filter((line) => line.mrz).map((line) => line.text).join("\n");
-    const blob = data.mrzText || marked || data.text || "";
-    if (blob) fillFromScan(blob, data.nameConfirmed === true);
-    else setMrzMsg({ ok: lines.length > 0, t: lines.length ? t("scan_zones") : t("scan_nozone") });
+    setFound(mrzLines);
+    const marked = mrzLines.map((line) => line.text).join("\n");
+    const blob = [data.mrzText, marked].filter(Boolean).join("\n");
+    if (blob) fillFromScan(blob);
+    else setMrzMsg({ ok: false, t: t("scan_nozone") });
   };
   const waitForVideo = () => new Promise((resolve) => {
     const start = performance.now();
@@ -1446,7 +1452,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         setCamErr(t("scan_err"));
         return;
       }
-      const scale = Math.min(1, 1600 / video.videoWidth);
+      const scale = Math.min(1, 1920 / video.videoWidth);
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
       canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
@@ -1471,7 +1477,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         setReading(true);
         setMrzMsg(null);
         try {
-          const scale = Math.min(1, 1600 / img.naturalWidth);
+          const scale = Math.min(1, 1920 / img.naturalWidth);
           const canvas = document.createElement("canvas");
           canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
           canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));

@@ -37,13 +37,6 @@ function mrzLike(text) {
   return cleaned.length / raw.length >= 0.7;
 }
 
-function lineQuality(text) {
-  const cleaned = cleanMrz(text);
-  if (cleaned.length < 22) return 0;
-  const distance = Math.min(...[30, 36, 44].map((n) => Math.abs(cleaned.length - n)));
-  return cleaned.length * 2 - distance * 5;
-}
-
 function zonesFrom(blocks, scale) {
   const lines = [];
   (blocks || []).forEach((block) => {
@@ -122,12 +115,49 @@ async function readBand(work, box, threshold) {
   return String(data.text || "");
 }
 
-function nameLine(lines) {
-  const rows = lines.map(cleanMrz).filter((line) => line.length >= 28);
-  if (!rows.length) return "";
-  if (rows[0].startsWith("P")) return rows[0];
-  if (/^[IAC]/.test(rows[0]) && rows.length >= 3) return rows[2];
-  return rows[0];
+function scoreText(text) {
+  const rows = String(text || "").toUpperCase().split(/\n/).map(cleanMrz).filter((row) => row.length >= 25);
+  let score = 0;
+  rows.forEach((row) => {
+    const near = Math.min(...[30, 36, 44].map((n) => Math.abs(row.length - n)));
+    score += Math.max(0, 36 - near * 6);
+    if (/^P</.test(row) || /^[IAC]</.test(row)) score += 50;
+  });
+  return score;
+}
+
+function lowerBands(workW, workH) {
+  return [0.48, 0.68].map((ratio) => {
+    const top = Math.floor(workH * ratio);
+    return { left: 0, top, width: workW, height: Math.max(28, workH - top) };
+  });
+}
+
+async function readStrip(work, line, scale) {
+  const pad = 6;
+  const box = {
+    left: Math.max(0, Math.floor(line.x0 * scale) - pad),
+    top: Math.max(0, Math.floor(line.y0 * scale) - pad),
+    width: Math.floor((line.x1 - line.x0) * scale) + pad * 2,
+    height: Math.floor((line.y1 - line.y0) * scale) + pad * 2,
+  };
+  const meta = await sharp(work).metadata();
+  const maxW = meta.width || box.width;
+  const maxH = meta.height || box.height;
+  const left = Math.max(0, Math.min(box.left, maxW - 1));
+  const top = Math.max(0, Math.min(box.top, maxH - 1));
+  const region = {
+    left,
+    top,
+    width: Math.max(1, Math.min(box.width, maxW - left)),
+    height: Math.max(1, Math.min(box.height, maxH - top)),
+  };
+  const image = await sharp(work).extract(region).resize({ height: 96 }).greyscale().normalise().sharpen().png().toBuffer();
+  const data = await recognize(image, {
+    tessedit_char_whitelist: MRZ_WHITELIST,
+    tessedit_pageseg_mode: PSM.SINGLE_LINE,
+  }, { text: true });
+  return cleanMrz(data.text || "");
 }
 
 async function read(buffer) {
@@ -137,24 +167,38 @@ async function read(buffer) {
       tessedit_pageseg_mode: PSM.AUTO,
     }, { text: true, blocks: true });
     const lines = zonesFrom(found.blocks, prepared.scale);
-    let plain = "";
-    let binary = "";
-    try {
-      const box = bandOf(lines, prepared.workW, prepared.workH, prepared.scale);
-      plain = await readBand(prepared.work, box, 0);
-      binary = await readBand(prepared.work, box, 150);
-    } catch (error) {
-      console.error("[mrz] bande", error && error.message ? error.message : error);
+    const candidates = [];
+    const remember = (text) => {
+      const score = scoreText(text);
+      if (text && text.trim()) candidates.push({ text, score });
+    };
+    const regions = [bandOf(lines, prepared.workW, prepared.workH, prepared.scale), ...lowerBands(prepared.workW, prepared.workH)];
+    for (const region of regions) {
+      try { remember(await readBand(prepared.work, region, 0)); }
+      catch (error) { console.error("[mrz] bande", error && error.message ? error.message : error); }
     }
-    const best = lineQuality(binary) > lineQuality(plain) ? binary : plain;
-    const nameA = nameLine(plain.split(/\n/));
-    const nameB = nameLine(binary.split(/\n/));
-    const nameConfirmed = nameA.length >= 28 && nameA === nameB;
-    const mrzRows = lines.filter((line) => line.mrz);
-    best.split(/\n/).map(cleanMrz).filter((line) => line.length >= 22).forEach((text, index) => {
-      if (mrzRows[index]) mrzRows[index].text = text;
-    });
-    return { text: found.text || "", lines, mrzText: best, nameConfirmed };
+    const strips = lines
+      .filter((line) => (line.x1 - line.x0) > (line.y1 - line.y0) * 4 && line.y0 > 0)
+      .sort((a, b) => a.y0 - b.y0)
+      .slice(-3);
+    const stripText = [];
+    for (const line of strips) {
+      try {
+        const text = await readStrip(prepared.work, line, prepared.scale);
+        if (text.length >= 20) {
+          stripText.push(text);
+          line.text = text;
+          line.mrz = true;
+        }
+      } catch (error) {
+        console.error("[mrz] ligne", error && error.message ? error.message : error);
+      }
+    }
+    if (stripText.length) remember(stripText.join("\n"));
+    candidates.sort((a, b) => b.score - a.score);
+    const best = candidates[0] ? candidates[0].text : "";
+    console.log(`[mrz] ${lines.length} zone(s), score ${candidates[0] ? candidates[0].score : 0}`);
+    return { text: found.text || "", lines, mrzText: best, nameConfirmed: candidates[0] ? candidates[0].score >= 70 : false };
   } catch {
     return { text: "", lines: [], mrzText: "", nameConfirmed: false };
   }
