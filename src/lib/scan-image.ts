@@ -61,20 +61,47 @@ export function preloadMrzReader(): void {
   });
 }
 
-/** Relit la bande MRZ sur une image ou une image de la caméra. */
+async function readOnServer(canvas: HTMLCanvasElement, strict: boolean): Promise<string | null> {
+  const image = canvas.toDataURL("image/jpeg", 0.82);
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), strict ? 7000 : 12000);
+  try {
+    const res = await fetch("/api/mrz", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const text = String(data.text || "");
+    return parseMRZ(text, { requireCheck: strict }) ? text : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** Relit la bande MRZ sur une image ou une image de la caméra. Le serveur Proxmox lit en premier. */
 export async function readMrzFromSource(source: OcrSource, mode: "live" | "still"): Promise<string | null> {
   const { w, h } = sizeOf(source);
   if (!w || !h) return null;
+  const ratios = mode === "live" ? [0.56] : [0.5, 0];
+  const strict = mode === "live";
+  for (const y of ratios) {
+    const text = await readOnServer(band(source, w, h, y), strict);
+    if (text) return text;
+  }
   if (!pending) preloadMrzReader();
   const worker = await pending;
   if (!worker) return null;
-  const ratios = mode === "live" ? [0.56] : [0.5, 0];
   const passes: boolean[] = mode === "live" ? [true] : [true, false];
-  for (const strict of passes) {
+  for (const check of passes) {
     for (const y of ratios) {
       const result = await worker.recognize(band(source, w, h, y));
       const text = result?.data?.text || "";
-      if (parseMRZ(text, { requireCheck: strict })) return text;
+      if (parseMRZ(text, { requireCheck: check })) return text;
     }
   }
   return null;

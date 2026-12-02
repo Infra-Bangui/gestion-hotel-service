@@ -1,0 +1,9 @@
+{
+  "name": "sigch-mrz",
+  "private": true,
+  "type": "module",
+  "description": "Lecture MRZ des passeports et CNI pour SIGCH",
+  "dependencies": {
+    "tesseract.js": "7.0.0"
+  }
+}
