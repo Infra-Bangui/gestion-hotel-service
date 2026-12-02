@@ -2,6 +2,21 @@ export const dynamic = "force-dynamic";
 
 const MAX_IMAGE = 3_500_000;
 
+function serverBase() {
+  return (process.env.MRZ_URL || "http://sigch-mrz:8290").replace(/\/$/, "");
+}
+
+export async function GET() {
+  try {
+    const response = await fetch(`${serverBase()}/health`, { signal: AbortSignal.timeout(3000) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) return Response.json({ ok: false }, { status: 503 });
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ ok: false }, { status: 503 });
+  }
+}
+
 export async function POST(request: Request) {
   let image = "";
   try {
@@ -14,17 +29,17 @@ export async function POST(request: Request) {
     return Response.json({ error: "image" }, { status: 400 });
   }
 
-  const base = process.env.MRZ_URL || "http://sigch-mrz:8290";
   try {
-    const response = await fetch(`${base.replace(/\/$/, "")}/read`, {
+    const response = await fetch(`${serverBase()}/read`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ image }),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(20000),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return Response.json({ error: "mrz" }, { status: 502 });
-    return Response.json({ text: typeof data.text === "string" ? data.text : "" });
+    if (!response.ok) return Response.json({ error: "mrz" }, { status: 503 });
+    const lines = Array.isArray(data.lines) ? data.lines.slice(0, 40) : [];
+    return Response.json({ text: typeof data.text === "string" ? data.text : "", lines });
   } catch {
     return Response.json({ error: "mrz" }, { status: 503 });
   }

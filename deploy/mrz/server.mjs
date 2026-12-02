@@ -24,8 +24,22 @@ function imageBuffer(body, type) {
 }
 
 async function read(buffer) {
-  const result = await worker.recognize(buffer);
-  return (result && result.data && result.data.text) || "";
+  try {
+    const result = await worker.recognize(buffer);
+    const data = (result && result.data) || {};
+    const lines = (data.lines || [])
+      .filter((line) => line && line.text && String(line.text).trim() && line.bbox)
+      .map((line) => ({
+        text: String(line.text).trim(),
+        x0: line.bbox.x0,
+        y0: line.bbox.y0,
+        x1: line.bbox.x1,
+        y1: line.bbox.y1,
+      }));
+    return { text: data.text || "", lines };
+  } catch {
+    return { text: "", lines: [] };
+  }
 }
 
 const server = http.createServer((req, res) => {
@@ -63,9 +77,10 @@ const server = http.createServer((req, res) => {
       try {
         const type = String(req.headers["content-type"] || "");
         const buffer = imageBuffer(Buffer.concat(chunks), type);
-        const text = await read(buffer);
+        const found = await read(buffer);
+        console.log(`[mrz] ${found.lines.length} zone(s)`);
         res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ text }));
+        res.end(JSON.stringify(found));
       } catch {
         if (!res.writableEnded) {
           res.writeHead(400, { "content-type": "application/json" });
@@ -83,8 +98,7 @@ const ready = createWorker("eng", 1, {
   errorHandler: (err) => console.error("[mrz] lecture refusée", err && err.message ? err.message : err),
 }).then(async (instance) => {
   await instance.setParameters({
-    tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<",
-    tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+    tessedit_pageseg_mode: PSM.AUTO,
   });
   worker = instance;
   console.log("[mrz] modèle prêt");

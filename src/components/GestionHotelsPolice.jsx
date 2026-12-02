@@ -200,14 +200,19 @@ const TR = {
   /* Scan */
   scan_title:    { fr: "Numérisation de la pièce (CNI / Passeport)", en: "Document scan (ID / Passport)", ru: "Сканирование документа (УЛ / паспорт)" },
   x50_title:     { fr: "Scanner de passeport — SecureScan X50", en: "Passport scanner — SecureScan X50", ru: "Сканер паспортов — SecureScan X50" },
-  x50_hint:      { fr: "Le lecteur se connecte tout seul. Posez le passeport ou la CNI : la photo et la MRZ remplissent les champs.", en: "The reader connects by itself. Place the passport or ID card: the photo and MRZ fill the fields.", ru: "Считыватель подключается сам. Положите паспорт или удостоверение: фото и MRZ заполнят поля." },
+  x50_hint:      { fr: "Appuyez sur Scanner : le serveur repère les zones de texte dans le cadre et remplit la fiche.", en: "Press Scan: the server finds the text areas in the frame and fills the form.", ru: "Нажмите Сканер: сервер находит текст в кадре и заполняет карточку." },
   x50_url:       { fr: "Adresse du service local", en: "Local service address", ru: "Адрес локальной службы" },
   x50_search:    { fr: "Connexion automatique au lecteur…", en: "Connecting to the reader automatically…", ru: "Автоподключение к считывателю…" },
   x50_connected: { fr: "Lecteur prêt — posez le passeport ou la CNI.", en: "Reader ready — place the passport or ID card.", ru: "Считыватель готов — положите паспорт или удостоверение." },
   x50_absent:    { fr: "Pas de lecteur sur ce poste. La caméra lit le document et la MRZ automatiquement.", en: "No reader on this workstation. The camera reads the document and the MRZ automatically.", ru: "На этом посту нет считывателя. Камера читает документ и MRZ автоматически." },
   x50_filled:    { fr: "Document lu — champs remplis automatiquement. Vérifiez avant enregistrement.", en: "Document read — fields auto-filled. Verify before saving.", ru: "Документ считан — поля заполнены. Проверьте перед сохранением." },
   x50_badmrz:    { fr: "Lecture reçue mais MRZ non reconnue — repositionnez le document.", en: "Read received but MRZ not recognized — reposition the document.", ru: "Данные получены, но MRZ не распознана — поправьте документ." },
-  scan_live:     { fr: "Présentez le passeport ou la CNI : la lecture et la MRZ se font automatiquement.", en: "Present the passport or ID card: the scan and the MRZ run automatically.", ru: "Поднесите паспорт или удостоверение: сканирование и MRZ выполняются автоматически." },
+  scan_live:     { fr: "Cadrez le passeport ou la CNI, puis appuyez sur Scanner. Les zones de texte du cadre sont lues toutes seules.", en: "Frame the passport or ID card, then press Scan. Text areas in the frame are read automatically.", ru: "Поместите паспорт или удостоверение в кадр и нажмите Сканер. Текстовые зоны читаются сами." },
+  scan_btn:      { fr: "Scanner", en: "Scan", ru: "Сканер" },
+  scan_server_ok:{ fr: "Serveur MRZ prêt.", en: "MRZ server ready.", ru: "Сервер MRZ готов." },
+  scan_server_down:{ fr: "Le serveur MRZ ne répond pas.", en: "The MRZ server is not responding.", ru: "Сервер MRZ не отвечает." },
+  scan_nozone:   { fr: "Aucune zone de texte dans le cadre. Rapprochez le document.", en: "No text area in the frame. Move the document closer.", ru: "В кадре нет текста. Приблизьте документ." },
+  scan_zones:    { fr: "Zones de texte récupérées. Vérifiez la fiche.", en: "Text areas captured. Check the form.", ru: "Текстовые зоны считаны. Проверьте карточку." },
   scan_reading:  { fr: "Lecture de la MRZ…", en: "Reading the MRZ…", ru: "Чтение MRZ…" },
   scan_ocr_err:  { fr: "Lecture automatique indisponible — importez une photo ou saisissez la MRZ.", en: "Automatic reading unavailable — import a photo or type the MRZ.", ru: "Авточтение недоступно — загрузите фото или введите MRZ." },
   scan_cam:      { fr: "📷 Ouvrir la caméra", en: "📷 Open camera", ru: "📷 Открыть камеру" },
@@ -1155,6 +1160,8 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
   const [camOn, setCamOn] = useState(false);
   const [camErr, setCamErr] = useState("");
   const [reading, setReading] = useState(false);
+  const [server, setServer] = useState("wait");
+  const [found, setFound] = useState([]);
   const [mrz, setMrz] = useState("");
   const [mrzMsg, setMrzMsg] = useState(null);
   const videoRef = useRef(null);
@@ -1194,20 +1201,16 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     let stop = false;
     let socket = null;
     let timer = 0;
-    let tries = 0;
     const url = (wsUrl || X50_URL_DEFAUT).trim();
     const fail = () => {
       if (stop) return;
-      tries += 1;
-      setStatus({ kind: tries > 1 ? "absent" : "search", msg: tRef.current(tries > 1 ? "x50_absent" : "x50_search") });
-      timer = window.setTimeout(connect, 4000);
+      timer = window.setTimeout(connect, 8000);
     };
     const connect = () => {
       if (stop) return;
       try { socket = new WebSocket(url); }
       catch { fail(); return; }
       socket.onopen = () => {
-        tries = 0;
         setStatus({ kind: "ready", msg: tRef.current("x50_connected") });
       };
       socket.onmessage = (ev) => {
@@ -1245,7 +1248,6 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
       socket.onerror = () => { try { socket.close(); } catch { /* fermeture déjà en cours */ } };
       socket.onclose = fail;
     };
-    setStatus({ kind: "search", msg: tRef.current("x50_search") });
     connect();
     return () => {
       stop = true;
@@ -1339,33 +1341,19 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
   }, [camOn]);
 
   useEffect(() => {
-    if (!camOn) return;
     let stop = false;
-    const loop = async () => {
-      while (!stop) {
-        const video = videoRef.current;
-        if (video && video.readyState >= 2 && video.videoWidth) {
-          try {
-            const text = await readMrzFromSource(video, "live");
-            if (stop) return;
-            if (text && accept(text, true)) {
-              setPhoto(frameData(video));
-              setStatus({ kind: "ok", msg: tRef.current("x50_filled") });
-              try { sessionStorage.setItem("sigch-cam-off", "1"); } catch { /* ignore */ }
-              setCamWanted(false);
-              return;
-            }
-          } catch {
-            if (!stop) setCamErr(tRef.current("scan_ocr_err"));
-            return;
-          }
-        }
-        await new Promise((resolve) => setTimeout(resolve, 400));
+    const ping = async () => {
+      try {
+        const res = await fetch("/api/mrz", { cache: "no-store" });
+        if (!stop) setServer(res.ok ? "ok" : "down");
+      } catch {
+        if (!stop) setServer("down");
       }
     };
-    loop();
-    return () => { stop = true; };
-  }, [camOn, accept, setPhoto]);
+    ping();
+    const id = window.setInterval(ping, 15000);
+    return () => { stop = true; clearInterval(id); };
+  }, []);
 
   const closeCam = () => {
     try { sessionStorage.setItem("sigch-cam-off", "1"); } catch { /* ignore */ }
@@ -1376,16 +1364,73 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     setCamErr("");
     setCamWanted(true);
   };
-  const captureDoc = async () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth) return;
-    setPhoto(frameData(video));
+  const readCanvas = async (canvas) => {
+    const image = canvas.toDataURL("image/jpeg", 0.82);
+    const res = await fetch("/api/mrz", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ image }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) {
+      setServer("down");
+      setFound([]);
+      setPhoto(image);
+      setMrzMsg({ ok: false, t: t("scan_server_down") });
+      return;
+    }
+    setServer("ok");
+    const data = await res.json();
+    const lines = Array.isArray(data.lines) ? data.lines : [];
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = "#C9A227";
+    ctx.lineWidth = Math.max(2, canvas.width / 320);
+    lines.forEach((z) => {
+      if (!z || !(z.x1 > z.x0) || !(z.y1 > z.y0)) return;
+      ctx.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+    });
+    setPhoto(canvas.toDataURL("image/jpeg", 0.85));
+    setFound(lines);
+    const blob = [data.text, ...lines.map((line) => line.text)].filter(Boolean).join("\n");
+    if (blob && accept(blob, false)) setStatus({ kind: "ok", msg: t("x50_filled") });
+    else setMrzMsg({ ok: lines.length > 0, t: lines.length ? t("scan_zones") : t("scan_nozone") });
+  };
+  const waitForVideo = () => new Promise((resolve) => {
+    const start = performance.now();
+    const tick = () => {
+      const video = videoRef.current;
+      if (video && video.videoWidth) resolve(video);
+      else if (performance.now() - start > 5000) resolve(null);
+      else requestAnimationFrame(tick);
+    };
+    setTimeout(tick, 250);
+  });
+  const scanNow = async () => {
     setReading(true);
+    setCamErr("");
+    setMrzMsg(null);
     try {
-      const text = await readMrzFromSource(video, "still");
-      if (!(text && accept(text, false))) setMrzMsg({ ok: false, t: t("mrz_bad") });
-    } catch { setCamErr(t("scan_ocr_err")); }
-    setReading(false);
+      let video = videoRef.current;
+      if (!video || !video.videoWidth) {
+        openCam();
+        video = await waitForVideo();
+      }
+      if (!video || !video.videoWidth) {
+        setCamErr(t("scan_err"));
+        return;
+      }
+      const scale = Math.min(1, 1280 / video.videoWidth);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+      await readCanvas(canvas);
+    } catch {
+      setServer("down");
+      setMrzMsg({ ok: false, t: t("scan_server_down") });
+    } finally {
+      setReading(false);
+    }
   };
   const onFile = (e) => {
     const file = e.target.files && e.target.files[0];
@@ -1394,15 +1439,21 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     const reader = new FileReader();
     reader.onload = () => {
       const url = String(reader.result || "");
-      setPhoto(url);
       const img = new Image();
       img.onload = async () => {
         setReading(true);
+        setMrzMsg(null);
         try {
-          const text = await readMrzFromSource(img, "still");
-          if (text && accept(text, false)) setStatus({ kind: "ok", msg: t("x50_filled") });
-          else setMrzMsg({ ok: false, t: t("mrz_bad") });
-        } catch { setCamErr(t("scan_ocr_err")); }
+          const scale = Math.min(1, 1280 / img.naturalWidth);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          await readCanvas(canvas);
+        } catch {
+          setServer("down");
+          setMrzMsg({ ok: false, t: t("scan_server_down") });
+        }
         setReading(false);
       };
       img.src = url;
@@ -1430,7 +1481,9 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
     try { localStorage.setItem("sigch-x50-url", next); } catch { /* ignore */ }
   };
 
-  const dot = status && (status.kind === "ready" || status.kind === "ok") ? C.green : status && status.kind === "bad" ? C.red : status && status.kind === "search" ? C.gold : C.gray;
+  const dot = server === "ok" ? C.green : server === "down" ? C.red : C.gold;
+  const serverMsg = server === "ok" ? t("scan_server_ok") : server === "down" ? t("scan_server_down") : t("scan_reading");
+  const serverColor = server === "ok" ? C.green : server === "down" ? C.red : C.gray;
   const statusColor = !status ? C.gray : status.kind === "ok" ? C.green : status.kind === "bad" ? C.red : status.kind === "ready" ? C.navy : C.gray;
 
   return (
@@ -1441,7 +1494,8 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
           <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head }}>{t("x50_title")}</span>
         </div>
         <div style={{ fontSize: 11.5, color: C.gray }}>{t("x50_hint")}</div>
-        {status && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: statusColor }}>{status.msg}</div>}
+        <div style={{ marginTop: 8, fontSize: 12, fontWeight: 700, color: serverColor }}>{serverMsg}</div>
+        {status && (status.kind === "ok" || status.kind === "ready" || status.kind === "bad") && <div style={{ marginTop: 4, fontSize: 12, fontWeight: 600, color: statusColor }}>{status.msg}</div>}
         <details style={{ marginTop: 8 }}>
           <summary style={{ fontSize: 11, color: C.gray, cursor: "pointer" }}>{t("x50_url")}</summary>
           <input title={t("x50_url")} style={{ ...inputStyle, width: "100%", marginTop: 6, padding: "6px 8px", fontFamily: mono, fontSize: 11.5 }} value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} onBlur={saveUrl} />
@@ -1450,20 +1504,21 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
       <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head, marginBottom: 6 }}>{t("scan_title")}</div>
       <div style={{ fontSize: 12, color: C.navy, marginBottom: 10 }}>{t("scan_live")}</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        {!camOn ? <Btn small kind="ghost" onClick={openCam}>{t("scan_cam")}</Btn> : (
-          <>
-            <Btn small kind="gold" onClick={captureDoc}>{t("scan_capture")}</Btn>
-            <Btn small kind="ghost" onClick={closeCam}>{t("scan_close")}</Btn>
-          </>
-        )}
+        <Btn kind="gold" onClick={scanNow} disabled={reading}>{reading ? t("scan_reading") : t("scan_btn")}</Btn>
+        {camOn ? <Btn small kind="ghost" onClick={closeCam}>{t("scan_close")}</Btn> : <Btn small kind="ghost" onClick={openCam}>{t("scan_cam")}</Btn>}
         <Btn small kind="ghost" onClick={() => fileRef.current && fileRef.current.click()}>{t("scan_import")}</Btn>
         <input ref={fileRef} type="file" accept="image/*" onChange={onFile} style={{ display: "none" }} />
-        {photo && <Btn small kind="ghost" onClick={() => setPhoto(null)}>{t("scan_remove")}</Btn>}
+        {photo && <Btn small kind="ghost" onClick={() => { setPhoto(null); setFound([]); }}>{t("scan_remove")}</Btn>}
       </div>
       {reading && <div style={{ color: C.navy, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{t("scan_reading")}</div>}
       {camErr && <div style={{ color: C.red, fontSize: 12, marginBottom: 8 }}>{camErr}</div>}
       {camOn && <video ref={videoRef} muted playsInline style={{ width: "100%", maxHeight: 260, borderRadius: 4, background: "#000", marginBottom: 8 }} />}
-      {photo && <img src={photo} alt="scan" style={{ maxHeight: 140, borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block" }} />}
+      {photo && <img src={photo} alt="scan" style={{ maxHeight: 220, borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block" }} />}
+      {found.length > 0 && (
+        <div style={{ fontFamily: mono, fontSize: 11, color: C.navy, marginBottom: 8, maxHeight: 90, overflow: "auto" }}>
+          {found.map((line, i) => <div key={i}>{line.text}</div>)}
+        </div>
+      )}
       <div style={{ borderTop: `1px dashed ${C.gray}`, margin: "10px 0", paddingTop: 10 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 }}>{t("portrait_lbl")}</div>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
