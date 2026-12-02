@@ -43,3 +43,6 @@ next-env.d.ts
 
 # base centrale locale (dev)
 .data/
+
+# moteur OCR copié au démarrage (scripts/copy-tess.mjs)
+/public/tess/

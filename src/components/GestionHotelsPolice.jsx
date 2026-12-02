@@ -8,6 +8,8 @@ import {
   SHOW_DEMO_ACCOUNTS,
   sanitizeUser,
 } from "@/lib/security";
+import { parseMRZ } from "@/lib/mrz";
+import { preloadMrzReader, readMrzFromSource } from "@/lib/scan-image";
 
 /* ============================================================
    SYSTÈME NATIONAL DE CONTRÔLE HÔTELIER — RCA
@@ -198,27 +200,24 @@ const TR = {
   /* Scan */
   scan_title:    { fr: "Numérisation de la pièce (CNI / Passeport)", en: "Document scan (ID / Passport)", ru: "Сканирование документа (УЛ / паспорт)" },
   x50_title:     { fr: "Scanner de passeport — SecureScan X50", en: "Passport scanner — SecureScan X50", ru: "Сканер паспортов — SecureScan X50" },
-  x50_hint:      { fr: "Posez le document sur le lecteur : les champs se remplissent automatiquement.", en: "Place the document on the reader: fields fill automatically.", ru: "Положите документ на считыватель: поля заполнятся автоматически." },
-  x50_connect:   { fr: "🔌 Connecter le scanner", en: "🔌 Connect scanner", ru: "🔌 Подключить сканер" },
-  x50_disconnect:{ fr: "Déconnecter", en: "Disconnect", ru: "Отключить" },
+  x50_hint:      { fr: "Le lecteur se connecte tout seul. Posez le passeport ou la CNI : la photo et la MRZ remplissent les champs.", en: "The reader connects by itself. Place the passport or ID card: the photo and MRZ fill the fields.", ru: "Считыватель подключается сам. Положите паспорт или удостоверение: фото и MRZ заполнят поля." },
   x50_url:       { fr: "Adresse du service local", en: "Local service address", ru: "Адрес локальной службы" },
-  x50_connected: { fr: "Scanner connecté — en attente de document…", en: "Scanner connected — waiting for document…", ru: "Сканер подключён — ожидание документа…" },
-  x50_off:       { fr: "Scanner déconnecté.", en: "Scanner disconnected.", ru: "Сканер отключён." },
-  x50_err:       { fr: "Service du scanner introuvable — vérifiez que le pont SecureScan est lancé sur ce poste.", en: "Scanner service not found — check that the SecureScan bridge is running on this workstation.", ru: "Служба сканера не найдена — проверьте, что мост SecureScan запущен." },
-  x50_wedge:     { fr: "⌨ Mode émulation clavier", en: "⌨ Keyboard-wedge mode", ru: "⌨ Режим эмуляции клавиатуры" },
-  x50_wedge_stop:{ fr: "Arrêter l'écoute", en: "Stop listening", ru: "Остановить приём" },
-  x50_listening: { fr: "En écoute — passez le document sur le lecteur…", en: "Listening — swipe the document on the reader…", ru: "Приём — проведите документ через считыватель…" },
+  x50_search:    { fr: "Connexion automatique au lecteur…", en: "Connecting to the reader automatically…", ru: "Автоподключение к считывателю…" },
+  x50_connected: { fr: "Lecteur prêt — posez le passeport ou la CNI.", en: "Reader ready — place the passport or ID card.", ru: "Считыватель готов — положите паспорт или удостоверение." },
+  x50_absent:    { fr: "Pas de lecteur sur ce poste. La caméra lit le document et la MRZ automatiquement.", en: "No reader on this workstation. The camera reads the document and the MRZ automatically.", ru: "На этом посту нет считывателя. Камера читает документ и MRZ автоматически." },
   x50_filled:    { fr: "Document lu — champs remplis automatiquement. Vérifiez avant enregistrement.", en: "Document read — fields auto-filled. Verify before saving.", ru: "Документ считан — поля заполнены. Проверьте перед сохранением." },
   x50_badmrz:    { fr: "Lecture reçue mais MRZ non reconnue — repositionnez le document.", en: "Read received but MRZ not recognized — reposition the document.", ru: "Данные получены, но MRZ не распознана — поправьте документ." },
+  scan_live:     { fr: "Présentez le passeport ou la CNI : la lecture et la MRZ se font automatiquement.", en: "Present the passport or ID card: the scan and the MRZ run automatically.", ru: "Поднесите паспорт или удостоверение: сканирование и MRZ выполняются автоматически." },
+  scan_reading:  { fr: "Lecture de la MRZ…", en: "Reading the MRZ…", ru: "Чтение MRZ…" },
+  scan_ocr_err:  { fr: "Lecture automatique indisponible — importez une photo ou saisissez la MRZ.", en: "Automatic reading unavailable — import a photo or type the MRZ.", ru: "Авточтение недоступно — загрузите фото или введите MRZ." },
   scan_cam:      { fr: "📷 Ouvrir la caméra", en: "📷 Open camera", ru: "📷 Открыть камеру" },
   scan_capture:  { fr: "Capturer", en: "Capture", ru: "Снять" },
   scan_close:    { fr: "Fermer", en: "Close", ru: "Закрыть" },
   scan_import:   { fr: "🖼️ Importer une photo", en: "🖼️ Import photo", ru: "🖼️ Загрузить фото" },
   scan_remove:   { fr: "Retirer la photo", en: "Remove photo", ru: "Удалить фото" },
   scan_err:      { fr: "Caméra indisponible dans cet environnement — utilisez l'import de photo.", en: "Camera unavailable here — use photo import.", ru: "Камера недоступна — загрузите фото." },
-  mrz_label:     { fr: "Bande MRZ (zone de lecture optique au bas du document)", en: "MRZ strip (machine-readable zone at document bottom)", ru: "Строка MRZ (машиносчитываемая зона документа)" },
-  mrz_analyse:   { fr: "Analyser la MRZ", en: "Parse MRZ", ru: "Распознать MRZ" },
-  mrz_ok:        { fr: "Bande MRZ analysée — champs remplis automatiquement. Vérifiez avant enregistrement.", en: "MRZ parsed — fields auto-filled. Verify before saving.", ru: "MRZ распознана — поля заполнены. Проверьте перед сохранением." },
+  mrz_label:     { fr: "Bande MRZ — lue automatiquement dès qu'elle est reconnue", en: "MRZ strip — read automatically as soon as it is recognized", ru: "Строка MRZ — читается автоматически, как только распознана" },
+  mrz_ok:        { fr: "Bande MRZ lue — champs remplis automatiquement. Vérifiez avant enregistrement.", en: "MRZ read — fields auto-filled. Verify before saving.", ru: "MRZ прочитана — поля заполнены. Проверьте перед сохранением." },
   mrz_bad:       { fr: "Format MRZ non reconnu. Passeport : 2 lignes de 44 caractères. CNI : 3 lignes de 30.", en: "MRZ not recognized. Passport: 2×44 chars. ID: 3×30.", ru: "MRZ не распознана. Паспорт: 2×44 симв. УЛ: 3×30." },
   /* Tableaux */
   t_identity:    { fr: "Identité", en: "Identity", ru: "Личность" },
@@ -705,29 +704,6 @@ function useCountryOptions() {
 }
 
 
-function parseMRZ(raw) {
-  const lines = raw.toUpperCase().replace(/ /g, "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
-  const yy = (s) => { const n = parseInt(s, 10); return n > 30 ? "19" + s : "20" + s; };
-  const dob = (s) => (/^\d{6}$/.test(s) ? `${yy(s.slice(0, 2))}-${s.slice(2, 4)}-${s.slice(4, 6)}` : "");
-  try {
-    if (lines.length >= 2 && lines[0].startsWith("P")) {
-      const l1 = lines[0].padEnd(44, "<"), l2 = lines[1].padEnd(44, "<");
-      const names = l1.slice(5).split("<<");
-      return { typeDoc: "PASSEPORT", nom: (names[0] || "").replace(/</g, " ").trim(), prenom: (names[1] || "").replace(/</g, " ").trim(),
-        numDoc: l2.slice(0, 9).replace(/</g, ""), nationalite: l2.slice(10, 13).replace(/</g, ""), dateNaissance: dob(l2.slice(13, 19)),
-        sexe: l2[20] === "F" ? "F" : l2[20] === "M" ? "M" : "" };
-    }
-    if (lines.length >= 3 && (lines[0].startsWith("I") || lines[0].startsWith("A") || lines[0].startsWith("C"))) {
-      const l1 = lines[0].padEnd(30, "<"), l2 = lines[1].padEnd(30, "<"), l3 = lines[2].padEnd(30, "<");
-      const names = l3.split("<<");
-      return { typeDoc: "CNI", numDoc: l1.slice(5, 14).replace(/</g, ""), dateNaissance: dob(l2.slice(0, 6)),
-        sexe: l2[7] === "F" ? "F" : l2[7] === "M" ? "M" : "", nationalite: l2.slice(15, 18).replace(/</g, ""),
-        nom: (names[0] || "").replace(/</g, " ").trim(), prenom: (names[1] || "").replace(/</g, " ").trim() };
-    }
-  } catch (e) { /* ignore */ }
-  return null;
-}
-
 /* ---------------- Export : fiche imprimable & CSV ---------------- */
 
 function downloadFile(name, content, mime) {
@@ -1142,164 +1118,349 @@ const TabBar = ({ tabs, tab, setTab }) => (
 
 const X50_URL_DEFAUT = "ws://127.0.0.1:8288";
 
-function ScannerX50({ onData, setPhoto, setPortrait }) {
-  const t = useT();
-  const [mode, setMode] = useState(null);
-  const [wsUrl, setWsUrl] = useState(X50_URL_DEFAUT);
-  const [status, setStatus] = useState(null);
-  const wsRef = useRef(null);
-  const wedgeRef = useRef({ lines: [], cur: "", timer: null });
+function asDataUrl(value) {
+  if (!value) return null;
+  return String(value).startsWith("data:") ? String(value) : "data:image/jpeg;base64," + value;
+}
 
-  const applyScan = (mrzText, portraitImg, docImg) => {
-    if (portraitImg) setPortrait(portraitImg.startsWith("data:") ? portraitImg : "data:image/jpeg;base64," + portraitImg);
-    if (docImg) setPhoto(docImg.startsWith("data:") ? docImg : "data:image/jpeg;base64," + docImg);
-    if (mrzText) {
-      const d = parseMRZ(mrzText);
-      if (d) { onData(d); beep(); setStatus({ kind: "ok", msg: t("x50_filled") }); return true; }
-      setStatus({ kind: "err", msg: t("x50_badmrz") });
-    }
-    return false;
-  };
+function frameData(video) {
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
 
-  const connect = () => {
-    try {
-      const ws = new WebSocket(wsUrl.trim());
-      wsRef.current = ws;
-      ws.onopen = () => setStatus({ kind: "on", msg: t("x50_connected") });
-      ws.onerror = () => setStatus({ kind: "err", msg: t("x50_err") });
-      ws.onclose = () => { if (wsRef.current === ws) { wsRef.current = null; setMode(null); setStatus((st) => (st && st.kind === "err" ? st : { kind: "off", msg: t("x50_off") })); } };
-      ws.onmessage = (ev) => {
-        let mrz = "", por = null, img = null;
-        try { const j = JSON.parse(ev.data); mrz = j.mrz || j.MRZ || j.codeline || ""; por = j.portrait || j.face || j.photo || null; img = j.image || j.document || j.scan || null; }
-        catch (e) { mrz = String(ev.data || ""); }
-        applyScan(mrz, por, img);
-      };
-      setMode("ws");
-    } catch (e) { setStatus({ kind: "err", msg: t("x50_err") }); }
-  };
-  const disconnect = () => { const ws = wsRef.current; wsRef.current = null; if (ws) ws.close(); setMode(null); setStatus({ kind: "off", msg: t("x50_off") }); };
-  useEffect(() => () => { if (wsRef.current) wsRef.current.close(); }, []);
-
-  useEffect(() => {
-    if (mode !== "wedge") return;
-    const st = wedgeRef.current;
-    st.lines = []; st.cur = "";
-    const tryParse = () => {
-      if (st.cur.length >= 28) { st.lines.push(st.cur); st.cur = ""; }
-      if (st.lines.length >= 2) {
-        if (applyScan(st.lines.join("\n"), null, null)) { st.lines = []; setMode(null); return; }
-        if (st.lines.length >= 3) st.lines = [];
-      }
-    };
-    const onKey = (e) => {
-      if (e.key === "Escape") { setMode(null); return; }
-      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); tryParse(); return; }
-      const ch = e.key && e.key.length === 1 ? e.key.toUpperCase() : null;
-      if (ch && /[A-Z0-9<]/.test(ch)) {
-        e.preventDefault(); e.stopPropagation();
-        st.cur += ch;
-        clearTimeout(st.timer);
-        st.timer = setTimeout(tryParse, 350);
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    setStatus({ kind: "listen", msg: t("x50_listening") });
-    return () => { window.removeEventListener("keydown", onKey, true); clearTimeout(st.timer); };
-  }, [mode]);
-
-  const dotColor = !status ? C.gray : status.kind === "on" || status.kind === "ok" ? C.green : status.kind === "listen" ? C.gold : status.kind === "err" ? C.red : C.gray;
-
-  return (
-    <div style={{ border: `2px solid ${C.navy}`, borderRadius: 6, padding: 12, background: C.card, marginBottom: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-        <span style={{ width: 10, height: 10, borderRadius: "50%", background: dotColor, display: "inline-block", flexShrink: 0 }} />
-        <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head }}>{t("x50_title")}</span>
-      </div>
-      <div style={{ fontSize: 11.5, color: C.gray, marginBottom: 8 }}>{t("x50_hint")}</div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {mode !== "ws" ? (
-          <>
-            <Btn small kind="primary" onClick={connect}>{t("x50_connect")}</Btn>
-            <input title={t("x50_url")} style={{ ...inputStyle, width: 190, padding: "6px 8px", fontFamily: mono, fontSize: 11.5 }} value={wsUrl} onChange={(e) => setWsUrl(e.target.value)} />
-          </>
-        ) : (
-          <Btn small kind="ghost" onClick={disconnect}>{t("x50_disconnect")}</Btn>
-        )}
-        {mode !== "wedge" ? (
-          <Btn small kind="ghost" onClick={() => { if (mode === "ws") disconnect(); setMode("wedge"); }}>{t("x50_wedge")}</Btn>
-        ) : (
-          <Btn small kind="gold" onClick={() => setMode(null)}>{t("x50_wedge_stop")}</Btn>
-        )}
-      </div>
-      {status && (
-        <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: status.kind === "ok" ? C.green : status.kind === "err" ? C.red : status.kind === "listen" ? C.amber : C.navy }}>
-          {status.msg}
-        </div>
-      )}
-    </div>
-  );
+function undoTyped(el, text) {
+  if (!el || el.tagName !== "INPUT" || !text) return;
+  const value = el.value || "";
+  if (!value.endsWith(text)) return;
+  const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+  if (!desc || !desc.set) return;
+  desc.set.call(el, value.slice(0, -text.length));
+  el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
   const t = useT();
+  const onDataRef = useRef(onData);
+  const tRef = useRef(t);
+  onDataRef.current = onData;
+  tRef.current = t;
+  const lastKey = useRef("");
+  const [wsUrl, setWsUrl] = useState(X50_URL_DEFAUT);
+  const [urlDraft, setUrlDraft] = useState(X50_URL_DEFAUT);
+  const [status, setStatus] = useState(null);
+  const [camWanted, setCamWanted] = useState(false);
   const [camOn, setCamOn] = useState(false);
   const [camErr, setCamErr] = useState("");
+  const [reading, setReading] = useState(false);
   const [mrz, setMrz] = useState("");
   const [mrzMsg, setMrzMsg] = useState(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const fileRef = useRef(null);
   const portraitFileRef = useRef(null);
-  const [camTarget, setCamTarget] = useState("doc");
 
-  const startCam = async () => {
-    setCamErr("");
+  const accept = useCallback((raw, requireCheck = false) => {
+    const parsed = parseMRZ(raw, { requireCheck });
+    if (!parsed) return false;
+    const { lines, ...identity } = parsed;
+    const key = `${identity.typeDoc}|${identity.numDoc}|${identity.nom}|${identity.dateNaissance}`;
+    if (lastKey.current !== key) {
+      lastKey.current = key;
+      const country = COUNTRIES.find((c) => c[1] === identity.nationalite);
+      onDataRef.current({ ...identity, ...(country ? { telPrefix: country[2] } : {}) });
+      setMrzMsg({ ok: true, t: tRef.current("mrz_ok") });
+      beep();
+    }
+    setMrz(lines.join("\n"));
+    return true;
+  }, []);
+
+  useEffect(() => { preloadMrzReader(); }, []);
+
+  useEffect(() => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-      streamRef.current = stream;
-      setCamOn(true);
-      setTimeout(() => { if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play(); } }, 50);
-    } catch (e) { setCamErr(t("scan_err")); }
+      const saved = localStorage.getItem("sigch-x50-url");
+      if (saved) setWsUrl(saved);
+      if (sessionStorage.getItem("sigch-cam-off") !== "1") setCamWanted(true);
+    } catch { /* navigateur privé */ }
+  }, []);
+
+  useEffect(() => { setUrlDraft(wsUrl); }, [wsUrl]);
+
+  useEffect(() => {
+    let stop = false;
+    let socket = null;
+    let timer = 0;
+    let tries = 0;
+    const url = (wsUrl || X50_URL_DEFAUT).trim();
+    const fail = () => {
+      if (stop) return;
+      tries += 1;
+      setStatus({ kind: tries > 1 ? "absent" : "search", msg: tRef.current(tries > 1 ? "x50_absent" : "x50_search") });
+      timer = window.setTimeout(connect, 4000);
+    };
+    const connect = () => {
+      if (stop) return;
+      try { socket = new WebSocket(url); }
+      catch { fail(); return; }
+      socket.onopen = () => {
+        tries = 0;
+        setStatus({ kind: "ready", msg: tRef.current("x50_connected") });
+      };
+      socket.onmessage = (ev) => {
+        let mrzText = "";
+        let portraitImg = null;
+        let docImg = null;
+        try {
+          const j = JSON.parse(ev.data);
+          mrzText = Array.isArray(j.mrz) ? j.mrz.join("\n") : (j.mrz || j.MRZ || j.codeline || "");
+          portraitImg = j.portrait || j.face || j.photo || null;
+          docImg = j.image || j.document || j.scan || null;
+        } catch { mrzText = String(ev.data || ""); }
+        const portraitUrl = asDataUrl(portraitImg);
+        const docUrl = asDataUrl(docImg);
+        if (portraitUrl) setPortrait(portraitUrl);
+        if (docUrl) setPhoto(docUrl);
+        if (mrzText && accept(mrzText, false)) {
+          setStatus({ kind: "ok", msg: tRef.current("x50_filled") });
+          return;
+        }
+        if (docUrl) {
+          const img = new Image();
+          img.onload = async () => {
+            try {
+              const text = await readMrzFromSource(img, "still");
+              if (text && accept(text, false)) setStatus({ kind: "ok", msg: tRef.current("x50_filled") });
+              else setStatus({ kind: "bad", msg: tRef.current("x50_badmrz") });
+            } catch { setStatus({ kind: "bad", msg: tRef.current("x50_badmrz") }); }
+          };
+          img.src = docUrl;
+          return;
+        }
+        if (mrzText) setStatus({ kind: "bad", msg: tRef.current("x50_badmrz") });
+      };
+      socket.onerror = () => { try { socket.close(); } catch { /* fermeture déjà en cours */ } };
+      socket.onclose = fail;
+    };
+    setStatus({ kind: "search", msg: tRef.current("x50_search") });
+    connect();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      if (socket) { socket.onclose = null; socket.close(); }
+    };
+  }, [wsUrl, accept, setPhoto, setPortrait]);
+
+
+  useEffect(() => {
+    const st = { buf: "", last: 0, steal: false, timer: 0 };
+    const reset = () => { st.buf = ""; st.steal = false; };
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      const now = performance.now();
+      const dt = now - st.last;
+      st.last = now;
+      const inMrz = e.target && e.target.tagName === "TEXTAREA";
+      if (inMrz && !st.steal) return;
+      const ch = e.key && e.key.length === 1 ? e.key.toUpperCase() : "";
+      const mrzCh = /[A-Z0-9<]/.test(ch);
+      if (!st.steal) {
+        if (!mrzCh) { st.buf = ""; return; }
+        if (st.buf && dt > 50) st.buf = "";
+        st.buf += ch;
+        if (st.buf.length >= 4 && dt < 45) {
+          st.steal = true;
+          undoTyped(e.target, st.buf.slice(0, -1));
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Enter") st.buf += "\n";
+      else if (mrzCh) st.buf += ch;
+      else return;
+      if (accept(st.buf, false)) { reset(); clearTimeout(st.timer); return; }
+      clearTimeout(st.timer);
+      st.timer = window.setTimeout(() => {
+        if (st.steal && st.buf.replace(/[^A-Z0-9<\n]/g, "").length >= 28) {
+          setStatus({ kind: "bad", msg: tRef.current("x50_badmrz") });
+        }
+        reset();
+      }, 450);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => { window.removeEventListener("keydown", onKey, true); clearTimeout(st.timer); };
+  }, [accept]);
+
+  useEffect(() => {
+    if (!camWanted) {
+      setCamOn(false);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+      return;
+    }
+    let dead = false;
+    let stream = null;
+    (async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        if (dead) { stream.getTracks().forEach((track) => track.stop()); return; }
+        streamRef.current = stream;
+        setCamOn(true);
+        setCamErr("");
+      } catch {
+        if (!dead) {
+          setCamErr(tRef.current("scan_err"));
+          setCamOn(false);
+          setCamWanted(false);
+        }
+      }
+    })();
+    return () => {
+      dead = true;
+      setCamOn(false);
+      if (stream) stream.getTracks().forEach((track) => track.stop());
+      if (streamRef.current === stream) streamRef.current = null;
+    };
+  }, [camWanted]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!camOn || !video || !streamRef.current) return;
+    video.srcObject = streamRef.current;
+    video.play().catch(() => {});
+  }, [camOn]);
+
+  useEffect(() => {
+    if (!camOn) return;
+    let stop = false;
+    const loop = async () => {
+      while (!stop) {
+        const video = videoRef.current;
+        if (video && video.readyState >= 2 && video.videoWidth) {
+          try {
+            const text = await readMrzFromSource(video, "live");
+            if (stop) return;
+            if (text && accept(text, true)) {
+              setPhoto(frameData(video));
+              setStatus({ kind: "ok", msg: tRef.current("x50_filled") });
+              try { sessionStorage.setItem("sigch-cam-off", "1"); } catch { /* ignore */ }
+              setCamWanted(false);
+              return;
+            }
+          } catch {
+            if (!stop) setCamErr(tRef.current("scan_ocr_err"));
+            return;
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+    };
+    loop();
+    return () => { stop = true; };
+  }, [camOn, accept, setPhoto]);
+
+  const closeCam = () => {
+    try { sessionStorage.setItem("sigch-cam-off", "1"); } catch { /* ignore */ }
+    setCamWanted(false);
   };
-  const stopCam = () => { if (streamRef.current) streamRef.current.getTracks().forEach((x) => x.stop()); setCamOn(false); };
-  const capture = () => {
-    const v = videoRef.current; if (!v) return;
-    const cv = document.createElement("canvas");
-    cv.width = v.videoWidth; cv.height = v.videoHeight;
-    cv.getContext("2d").drawImage(v, 0, 0);
-    const img = cv.toDataURL("image/jpeg", 0.85);
-    if (camTarget === "portrait") setPortrait(img); else setPhoto(img);
-    stopCam();
+  const openCam = () => {
+    try { sessionStorage.removeItem("sigch-cam-off"); } catch { /* ignore */ }
+    setCamErr("");
+    setCamWanted(true);
+  };
+  const captureDoc = async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    setPhoto(frameData(video));
+    setReading(true);
+    try {
+      const text = await readMrzFromSource(video, "still");
+      if (!(text && accept(text, false))) setMrzMsg({ ok: false, t: t("mrz_bad") });
+    } catch { setCamErr(t("scan_ocr_err")); }
+    setReading(false);
   };
   const onFile = (e) => {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => setPhoto(r.result); r.readAsDataURL(f);
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const url = String(reader.result || "");
+      setPhoto(url);
+      const img = new Image();
+      img.onload = async () => {
+        setReading(true);
+        try {
+          const text = await readMrzFromSource(img, "still");
+          if (text && accept(text, false)) setStatus({ kind: "ok", msg: t("x50_filled") });
+          else setMrzMsg({ ok: false, t: t("mrz_bad") });
+        } catch { setCamErr(t("scan_ocr_err")); }
+        setReading(false);
+      };
+      img.src = url;
+    };
+    reader.readAsDataURL(file);
   };
   const onPortraitFile = (e) => {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => setPortrait(r.result); r.readAsDataURL(f);
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPortrait(reader.result);
+    reader.readAsDataURL(file);
   };
-  const analyse = () => {
-    const d = parseMRZ(mrz);
-    if (d) { onData(d); setMrzMsg({ ok: true, t: t("mrz_ok") }); }
-    else setMrzMsg({ ok: false, t: t("mrz_bad") });
+  const onMrzChange = (e) => {
+    const value = e.target.value;
+    setMrz(value);
+    if (accept(value, false)) return;
+    const size = value.replace(/[^A-Za-z0-9<]/g, "").length;
+    setMrzMsg(size >= 60 ? { ok: false, t: t("mrz_bad") } : null);
   };
+  const saveUrl = () => {
+    const next = urlDraft.trim() || X50_URL_DEFAUT;
+    setWsUrl(next);
+    try { localStorage.setItem("sigch-x50-url", next); } catch { /* ignore */ }
+  };
+
+  const dot = status && (status.kind === "ready" || status.kind === "ok") ? C.green : status && status.kind === "bad" ? C.red : status && status.kind === "search" ? C.gold : C.gray;
+  const statusColor = !status ? C.gray : status.kind === "ok" ? C.green : status.kind === "bad" ? C.red : status.kind === "ready" ? C.navy : C.gray;
 
   return (
     <div style={{ border: `1px dashed ${C.gray}`, borderRadius: 6, padding: 14, background: C.blueSoft }}>
-      <ScannerX50 onData={onData} setPhoto={setPhoto} setPortrait={setPortrait} />
-      <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head, marginBottom: 10 }}>{t("scan_title")}</div>
+      <div style={{ border: `2px solid ${C.navy}`, borderRadius: 6, padding: 12, background: C.card, marginBottom: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+          <span style={{ width: 10, height: 10, borderRadius: "50%", background: dot, display: "inline-block", flexShrink: 0 }} />
+          <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head }}>{t("x50_title")}</span>
+        </div>
+        <div style={{ fontSize: 11.5, color: C.gray }}>{t("x50_hint")}</div>
+        {status && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: statusColor }}>{status.msg}</div>}
+        <details style={{ marginTop: 8 }}>
+          <summary style={{ fontSize: 11, color: C.gray, cursor: "pointer" }}>{t("x50_url")}</summary>
+          <input title={t("x50_url")} style={{ ...inputStyle, width: "100%", marginTop: 6, padding: "6px 8px", fontFamily: mono, fontSize: 11.5 }} value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} onBlur={saveUrl} />
+        </details>
+      </div>
+      <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: C.head, marginBottom: 6 }}>{t("scan_title")}</div>
+      <div style={{ fontSize: 12, color: C.navy, marginBottom: 10 }}>{t("scan_live")}</div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        {!camOn ? <Btn small kind="ghost" onClick={() => { setCamTarget("doc"); startCam(); }}>{t("scan_cam")}</Btn> : (
+        {!camOn ? <Btn small kind="ghost" onClick={openCam}>{t("scan_cam")}</Btn> : (
           <>
-            <Btn small kind="gold" onClick={capture}>{t("scan_capture")}</Btn>
-            <Btn small kind="ghost" onClick={stopCam}>{t("scan_close")}</Btn>
+            <Btn small kind="gold" onClick={captureDoc}>{t("scan_capture")}</Btn>
+            <Btn small kind="ghost" onClick={closeCam}>{t("scan_close")}</Btn>
           </>
         )}
         <Btn small kind="ghost" onClick={() => fileRef.current && fileRef.current.click()}>{t("scan_import")}</Btn>
         <input ref={fileRef} type="file" accept="image/*" onChange={onFile} style={{ display: "none" }} />
         {photo && <Btn small kind="ghost" onClick={() => setPhoto(null)}>{t("scan_remove")}</Btn>}
       </div>
+      {reading && <div style={{ color: C.navy, fontSize: 12, fontWeight: 700, marginBottom: 8 }}>{t("scan_reading")}</div>}
       {camErr && <div style={{ color: C.red, fontSize: 12, marginBottom: 8 }}>{camErr}</div>}
       {camOn && <video ref={videoRef} muted playsInline style={{ width: "100%", maxHeight: 260, borderRadius: 4, background: "#000", marginBottom: 8 }} />}
       {photo && <img src={photo} alt="scan" style={{ maxHeight: 140, borderRadius: 4, border: `1px solid ${C.line}`, marginBottom: 8, display: "block" }} />}
@@ -1310,7 +1471,7 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
             {portrait ? <img src={portrait} alt="portrait" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 10, color: C.gray, fontWeight: 700, letterSpacing: 1 }}>PHOTO</span>}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <Btn small kind="ghost" onClick={() => { setCamTarget("portrait"); startCam(); }}>{t("portrait_cam")}</Btn>
+            <Btn small kind="ghost" onClick={() => { const video = videoRef.current; if (video && video.videoWidth) setPortrait(frameData(video)); else openCam(); }}>{t("portrait_cam")}</Btn>
             <Btn small kind="ghost" onClick={() => portraitFileRef.current && portraitFileRef.current.click()}>{t("portrait_imp")}</Btn>
             <input ref={portraitFileRef} type="file" accept="image/*" onChange={onPortraitFile} style={{ display: "none" }} />
             {portrait && <Btn small kind="ghost" onClick={() => setPortrait(null)}>{t("portrait_del")}</Btn>}
@@ -1318,13 +1479,10 @@ function ScanModule({ onData, photo, setPhoto, portrait, setPortrait }) {
         </div>
       </div>
       <div style={{ fontSize: 11, fontWeight: 700, color: C.gray, textTransform: "uppercase", letterSpacing: 0.6, margin: "6px 0 4px" }}>{t("mrz_label")}</div>
-      <textarea value={mrz} onChange={(e) => setMrz(e.target.value)} rows={3} spellCheck={false}
-        placeholder={"P<CAFKOSSI<<JEAN<BAPTISTE<<<<<<<<<<<<<<<<<<<\nCA1234567<8CAF8503121M3101012<<<<<<<<<<<<<<02"}
+      <textarea value={mrz} onChange={onMrzChange} rows={3} spellCheck={false}
+        placeholder={"P<CAFKOSSI<<JEAN<BAPTISTE<<<<<<<<<<<<<<<<<<<\nCA12345672CAF8503127M3101012<<<<<<<<<<<<<<06"}
         style={{ ...inputStyle, fontFamily: mono, fontSize: 12.5, letterSpacing: 1, background: "#0E1728", color: C.goldSoft, border: "none" }} />
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" }}>
-        <Btn small kind="primary" onClick={analyse}>{t("mrz_analyse")}</Btn>
-        {mrzMsg && <span style={{ fontSize: 12, fontWeight: 600, color: mrzMsg.ok ? C.green : C.red }}>{mrzMsg.t}</span>}
-      </div>
+      {mrzMsg && <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: mrzMsg.ok ? C.green : C.red }}>{mrzMsg.t}</div>}
     </div>
   );
 }

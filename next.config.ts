@@ -12,10 +12,11 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' ws://127.0.0.1:8288 ws://localhost:8288",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
-  "upgrade-insecure-requests",
+  // Le lecteur de passeport est un WebSocket local (ws://127.0.0.1:8288).
+  // upgrade-insecure-requests le réécrirait en wss et la lecture ne partirait plus.
 ].join("; ");
 
 const securityHeaders = [
