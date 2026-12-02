@@ -23,20 +23,26 @@ function imageBuffer(body, type) {
   return Buffer.from(match[1].replace(/\s/g, ""), "base64");
 }
 
+function zonesFrom(blocks) {
+  const lines = [];
+  (blocks || []).forEach((block) => {
+    (block.paragraphs || []).forEach((paragraph) => {
+      (paragraph.lines || []).forEach((line) => {
+        const text = String(line.text || "").trim();
+        const box = line.bbox;
+        if (!text || !box) return;
+        lines.push({ text, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 });
+      });
+    });
+  });
+  return lines;
+}
+
 async function read(buffer) {
   try {
-    const result = await worker.recognize(buffer);
+    const result = await worker.recognize(buffer, {}, { text: true, blocks: true });
     const data = (result && result.data) || {};
-    const lines = (data.lines || [])
-      .filter((line) => line && line.text && String(line.text).trim() && line.bbox)
-      .map((line) => ({
-        text: String(line.text).trim(),
-        x0: line.bbox.x0,
-        y0: line.bbox.y0,
-        x1: line.bbox.x1,
-        y1: line.bbox.y1,
-      }));
-    return { text: data.text || "", lines };
+    return { text: data.text || "", lines: zonesFrom(data.blocks) };
   } catch {
     return { text: "", lines: [] };
   }
