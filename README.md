@@ -12,7 +12,17 @@ npm run dev
 
 Ouvrir [http://localhost:3000](http://localhost:3000).
 
-### Comptes démo (développement uniquement)
+### Comptes (base déjà en production — mots de passe v4)
+
+| Rôle  | Identifiant | Mot de passe |
+|-------|-------------|--------------|
+| Admin | `admin`     | `admin123`   |
+| Police| `police`    | `police123`  |
+| Hôtel | `ledger`    | `hotel123`   |
+| Hôtel | `oubangui`  | `hotel123`   |
+| Fiscal| `fiscal`    | `fiscal123`  |
+
+### Comptes seed SIGCH 2.0 (base neuve / démo locale)
 
 | Rôle        | Identifiant | Mot de passe |
 |-------------|-------------|--------------|
@@ -22,7 +32,7 @@ Ouvrir [http://localhost:3000](http://localhost:3000).
 | Réception   | `recep`     | `recep`      |
 | Fiscal      | `fiscal`    | `fiscal`     |
 
-Un mot de passe fort est exigé à la première connexion. En production, les comptes démo sont masqués ; l’admin crée les comptes.
+Un mot de passe fort peut être exigé à la première connexion. En production, le panneau démo est masqué.
 
 ## Nouveautés SIGCH 2.0
 

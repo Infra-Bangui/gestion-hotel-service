@@ -298,6 +298,14 @@ async function pullCentral(uploadIfEmpty){
         ["hotels","users","rooms","stays","reservations","watchlist","alerts","connectors","journal"].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
         if(!DB.fiscal) DB.fiscal={tva:19,sejour:2000,impot:5};
         if(Array.isArray(DB.stays)) DB.sejours=DB.stays;
+        if(Array.isArray(DB.users)){
+          DB.users.forEach(u=>{
+            if(!u||typeof u!=="object") return;
+            if(u.actif===undefined) u.actif=true;
+            if(u.secFails==null) u.secFails=0;
+            // Compat mots de passe v4 (police123 / hotel123 / admin123) déjà en clair dans u.pass
+          });
+        }
         _lastPulledDirty=Number(DB.dirty)||0;
         save(DB_KEY,DB);
         _serverOk=true; updateNet();
@@ -539,8 +547,9 @@ function renderLogin(){
 }
 async function doLogin(login,pass){
   const err=(m)=>{ const e=el("lerr"); if(e)e.textContent=m; };
-  const u=DB.users.find(x=>x.login===login);
-  if(!u||!u.actif){ logAudit("SECURITE","Échec de connexion (identifiant inconnu ou inactif) : "+login); err(t("bad_login")); return; }
+  const u=DB.users.find(x=>x.login===login || (x.login||"").toLowerCase()===String(login||"").toLowerCase());
+  // Bases v4 : pas de champ actif → considéré actif. Seul actif===false bloque.
+  if(!u || u.actif===false){ logAudit("SECURITE","Échec de connexion (identifiant inconnu ou inactif) : "+login); err(t("bad_login")); return; }
   if(u.lockUntil && u.lockUntil>Date.now()){ err("Compte verrouillé — réessayez dans "+Math.ceil((u.lockUntil-Date.now())/60000)+" min."); return; }
   const ok=await verifyPw(u,pass);
   if(!ok){ u.secFails=(u.secFails||0)+1;
