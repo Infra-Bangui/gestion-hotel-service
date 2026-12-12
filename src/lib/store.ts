@@ -5,10 +5,15 @@ export type SigchDb = {
   users: unknown[];
   hotels: unknown[];
   sejours: unknown[];
+  stays?: unknown[];
+  rooms: unknown[];
+  reservations: unknown[];
   watchlist: unknown[];
   journal: unknown[];
   alerts: unknown[];
+  connectors: unknown[];
   fiscal: { tva: number; sejour: number; impot: number } | null;
+  autosync?: boolean;
   lastSync: string | null;
   dirty: number;
 };
@@ -40,15 +45,35 @@ function normalizeFiscal(v: unknown): SigchDb["fiscal"] {
   return { tva: n(f.tva), sejour: n(f.sejour), impot: n(f.impot) };
 }
 
+function asArray(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : [];
+}
+
+/** Unifie stays (SIGCH 2.0) et sejours (bases v4) en une seule collection. */
+function unifyStays(value: SigchDb | Record<string, unknown>): unknown[] {
+  const stays = asArray(value.stays);
+  const sejours = asArray(value.sejours);
+  if (stays.length && !sejours.length) return stays;
+  if (sejours.length && !stays.length) return sejours;
+  if (stays.length >= sejours.length) return stays;
+  return sejours;
+}
+
 export function normalizeDb(value: SigchDb): SigchDb {
+  const stays = unifyStays(value);
   return {
-    users: Array.isArray(value.users) ? value.users : [],
-    hotels: Array.isArray(value.hotels) ? value.hotels : [],
-    sejours: Array.isArray(value.sejours) ? value.sejours : [],
-    watchlist: Array.isArray(value.watchlist) ? value.watchlist : [],
-    journal: Array.isArray(value.journal) ? value.journal : [],
-    alerts: Array.isArray(value.alerts) ? value.alerts : [],
+    users: asArray(value.users),
+    hotels: asArray(value.hotels),
+    sejours: stays,
+    stays,
+    rooms: asArray(value.rooms),
+    reservations: asArray(value.reservations),
+    watchlist: asArray(value.watchlist),
+    journal: asArray(value.journal),
+    alerts: asArray(value.alerts),
+    connectors: asArray(value.connectors),
     fiscal: normalizeFiscal(value.fiscal),
+    autosync: value.autosync !== false,
     lastSync: typeof value.lastSync === "string" ? value.lastSync : null,
     dirty: Number(value.dirty) || Date.now(),
   };

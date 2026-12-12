@@ -1,6 +1,6 @@
-# Contrôle National Hôtelier — RCA
+# SIGCH — Contrôle National Hôtelier (RCA)
 
-**Version 4.3.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
+**Version 2.0** — Registre national des entrées/sorties hôtelières (Police Nationale / RCA), servi par Next.js avec base centrale partagée.
 
 ## Démarrage local
 
@@ -12,34 +12,30 @@ npm run dev
 
 Ouvrir [http://localhost:3000](http://localhost:3000).
 
-### Comptes démo (développement)
+### Comptes démo (développement uniquement)
 
-| Rôle   | Identifiant | Mot de passe |
-|--------|-------------|--------------|
-| Police | `police`    | `police123`  |
-| Hôtel  | `ledger`    | `hotel123`   |
-| Hôtel  | `oubangui`  | `hotel123`   |
-| Admin  | `admin`     | `admin123`   |
-| Fiscal | `fiscal`    | `fiscal123`  |
+| Rôle        | Identifiant | Mot de passe |
+|-------------|-------------|--------------|
+| Admin       | `admin`     | `admin`      |
+| Police      | `police`    | `police`     |
+| Hôtel       | `ledger`    | `hotel`      |
+| Réception   | `recep`     | `recep`      |
+| Fiscal      | `fiscal`    | `fiscal`     |
 
-## Nouveautés v4.3 (reprises de SIGCH 2.0)
+Un mot de passe fort est exigé à la première connexion. En production, les comptes démo sont masqués ; l’admin crée les comptes.
 
-- **Régie fiscale** : nouveau rôle `FISCAL` et onglet admin « Régie fiscale » — recettes par établissement (jour / semaine / mois / année / cumul), TVA, taxe de séjour, impôt sur recettes, montant à verser à l'État, exports CSV et PDF
-- **Tarif de la nuitée** par établissement (fiche Établissement) ; barème fiscal modifiable, partagé via `/api/db`
-- **Application installable** (manifeste PWA + icônes)
-- Le compte démo `fiscal` n'existe qu'en développement ; en production, l'admin crée les comptes FISCAL
+## Nouveautés SIGCH 2.0
 
-## Nouveautés v4
+- Identité **Registre National** (bleu ciel · porcelaine · or, Space Grotesk + Inter, navigation latérale, bandeau guilloché)
+- Rôles **RECEPTION** et **AUDIT** (lecture seule) en plus de POLICE / HÔTEL / ADMIN / FISCAL
+- **Chambres & tarifs** par établissement ; tarif figé à l’enregistrement du séjour
+- **Régie fiscale** : recettes, TVA, taxe de séjour, impôt, exports CSV/PDF
+- Classement des établissements, carte par préfecture, réservations, connecteurs PMS
+- **PWA** installable + mode hors ligne (`sw.js`, moteur OCR embarqué)
+- Lecteur **SecureScan X50** (WebSocket local) et OCR photo (Tesseract)
+- Base centrale partagée via `GET`/`PUT /api/db` (volume Docker) + cache navigateur
 
-- **Lecteur SecureScan X50** : connexion WebSocket locale (`ws://127.0.0.1:8288`) ou mode émulation clavier ; remplissage auto MRZ, photo et scan
-- **Pont Windows** : voir [`deploy/securescan/LISEZ-MOI-lecteur-passeport.md`](deploy/securescan/LISEZ-MOI-lecteur-passeport.md)
-- **Paramètres** : thème clair/sombre, couleur d’accent, densité, sons, animations
-- **Base centrale partagée** : hôtels, police et admin voient les mêmes données (`GET`/`PUT /api/db`, fichier JSON persisté). Copie locale de secours dans le navigateur + export/import JSON
-- Blocage de connexion si l’établissement hôtelier est **suspendu**
-- **Rapport périodique PDF** (7 / 30 / 90 jours) depuis le tableau de bord police/admin
-- Exports PDF des listes (présents, historique, recherche nationale)
-
-### Pont SecureScan X50 (poste réception Windows)
+## Pont SecureScan X50 (poste réception Windows)
 
 ```bash
 cd deploy/securescan
@@ -47,18 +43,21 @@ npm install
 node pont-securescan-x50.js
 ```
 
-Dans l’application, onglet **Nouvelle entrée** → panneau **SecureScan X50** → **Connecter le scanner**.
-
 ## Sécurité
 
 - En-têtes HTTP : CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy
-- Mot de passe retiré de la session après connexion
-- Verrouillage temporaire après échecs de login
-- Expiration de session après inactivité (30 min)
+- Mots de passe hachés (PBKDF2) ; verrouillage après échecs de login
+- Expiration de session après inactivité
 - Comptes démo masqués en production
 
-## Déploiement Vercel
+## Déploiement
+
+Push sur `master` → workflow **Build & Deploy** (image GHCR + serveur Bangui).
+
+Déploiement manuel Vercel (aperçu) :
 
 ```bash
 npx vercel --prod
 ```
+
+Voir aussi [`deploy/README.md`](deploy/README.md).

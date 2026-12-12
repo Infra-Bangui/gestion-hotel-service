@@ -1,5 +1,5 @@
-import GestionHotelsPolice from "@/components/GestionHotelsPolice";
+import SigchApp from "@/components/SigchApp";
 
 export default function Home() {
-  return <GestionHotelsPolice />;
+  return <SigchApp />;
 }

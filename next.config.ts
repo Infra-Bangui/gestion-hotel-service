@@ -8,15 +8,14 @@ const csp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' ws://127.0.0.1:8288 ws://localhost:8288",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
-  // Le lecteur de passeport est un WebSocket local (ws://127.0.0.1:8288).
-  // upgrade-insecure-requests le réécrirait en wss et la lecture ne partirait plus.
+  "manifest-src 'self'",
 ].join("; ");
 
 const securityHeaders = [
