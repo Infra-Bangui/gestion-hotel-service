@@ -1,6 +1,6 @@
 # Contrôle National Hôtelier — RCA
 
-**Version 4.2.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
+**Version 4.3.0** — Prototype Next.js du registre national des entrées/sorties hôtelières (Police Nationale / RCA).
 
 ## Démarrage local
 
@@ -20,6 +20,14 @@ Ouvrir [http://localhost:3000](http://localhost:3000).
 | Hôtel  | `ledger`    | `hotel123`   |
 | Hôtel  | `oubangui`  | `hotel123`   |
 | Admin  | `admin`     | `admin123`   |
+| Fiscal | `fiscal`    | `fiscal123`  |
+
+## Nouveautés v4.3 (reprises de SIGCH 2.0)
+
+- **Régie fiscale** : nouveau rôle `FISCAL` et onglet admin « Régie fiscale » — recettes par établissement (jour / semaine / mois / année / cumul), TVA, taxe de séjour, impôt sur recettes, montant à verser à l'État, exports CSV et PDF
+- **Tarif de la nuitée** par établissement (fiche Établissement) ; barème fiscal modifiable, partagé via `/api/db`
+- **Application installable** (manifeste PWA + icônes)
+- Le compte démo `fiscal` n'existe qu'en développement ; en production, l'admin crée les comptes FISCAL
 
 ## Nouveautés v4
 

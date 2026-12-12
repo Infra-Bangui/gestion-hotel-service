@@ -8,6 +8,7 @@ export type SigchDb = {
   watchlist: unknown[];
   journal: unknown[];
   alerts: unknown[];
+  fiscal: { tva: number; sejour: number; impot: number } | null;
   lastSync: string | null;
   dirty: number;
 };
@@ -32,6 +33,13 @@ export function isSigchDb(value: unknown): value is SigchDb {
   return Array.isArray(d.hotels) && Array.isArray(d.users);
 }
 
+function normalizeFiscal(v: unknown): SigchDb["fiscal"] {
+  if (!v || typeof v !== "object") return null;
+  const f = v as Record<string, unknown>;
+  const n = (x: unknown) => (Number.isFinite(Number(x)) && Number(x) >= 0 ? Number(x) : 0);
+  return { tva: n(f.tva), sejour: n(f.sejour), impot: n(f.impot) };
+}
+
 export function normalizeDb(value: SigchDb): SigchDb {
   return {
     users: Array.isArray(value.users) ? value.users : [],
@@ -40,6 +48,7 @@ export function normalizeDb(value: SigchDb): SigchDb {
     watchlist: Array.isArray(value.watchlist) ? value.watchlist : [],
     journal: Array.isArray(value.journal) ? value.journal : [],
     alerts: Array.isArray(value.alerts) ? value.alerts : [],
+    fiscal: normalizeFiscal(value.fiscal),
     lastSync: typeof value.lastSync === "string" ? value.lastSync : null,
     dirty: Number(value.dirty) || Date.now(),
   };

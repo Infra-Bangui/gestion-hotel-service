@@ -8,13 +8,14 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Contrôle National Hôtelier — RCA v4.2",
+  title: "Contrôle National Hôtelier — RCA v4.3",
   description:
     "Système national de contrôle hôtelier v4 — Ministère de la Sécurité Publique · Police Nationale",
   robots: { index: false, follow: false },
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-    apple: [{ url: "/icon.svg" }],
+    apple: [{ url: "/icon-192.png" }],
   },
 };
 

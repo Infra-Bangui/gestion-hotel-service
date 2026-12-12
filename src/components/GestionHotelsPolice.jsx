@@ -347,6 +347,38 @@ const TR = {
   u_needhotel:   { fr: "Sélectionnez l'hôtel rattaché pour un compte HÔTEL.", en: "Select the linked hotel for a HOTEL account.", ru: "Выберите гостиницу для записи HOTEL." },
   r_police:      { fr: "POLICE", en: "POLICE", ru: "ПОЛИЦИЯ" },
   r_hotel:       { fr: "HÔTEL", en: "HOTEL", ru: "ГОСТИНИЦА" },
+  r_fiscal:      { fr: "FISCAL", en: "TAX", ru: "НАЛОГИ" },
+  role_fiscal:   { fr: "Régie fiscale — recettes et taxes hôtelières", en: "Tax office — hotel revenue and taxes", ru: "Налоговая служба — доходы и налоги гостиниц" },
+  h_tarif:       { fr: "Tarif moyen de la nuitée (FCFA)", en: "Average nightly rate (FCFA)", ru: "Средняя цена ночи (FCFA)" },
+  fi_tab:        { fr: "Régie fiscale", en: "Tax office", ru: "Налоги" },
+  fi_title:      { fr: "Régie fiscale — recettes et taxes", en: "Tax office — revenue and taxes", ru: "Налоговая служба — доходы и налоги" },
+  fi_night:      { fr: "nuit", en: "night", ru: "ночь" },
+  fi_nights:     { fr: "nuitées", en: "nights", ru: "ночей" },
+  fi_stays:      { fr: "séjours", en: "stays", ru: "проживаний" },
+  fi_period:     { fr: "Période", en: "Period", ru: "Период" },
+  fi_day:        { fr: "Aujourd'hui", en: "Today", ru: "Сегодня" },
+  fi_week:       { fr: "Semaine", en: "Week", ru: "Неделя" },
+  fi_month:      { fr: "Mois", en: "Month", ru: "Месяц" },
+  fi_year:       { fr: "Année", en: "Year", ru: "Год" },
+  fi_all:        { fr: "Cumul", en: "All time", ru: "Всего" },
+  fi_rec:        { fr: "Recettes HT", en: "Revenue (excl. tax)", ru: "Доход без налога" },
+  fi_tva:        { fr: "TVA", en: "VAT", ru: "НДС" },
+  fi_sej:        { fr: "Taxe de séjour", en: "Tourist tax", ru: "Туристический сбор" },
+  fi_imp:        { fr: "Impôt sur recettes", en: "Revenue tax", ru: "Налог на доход" },
+  fi_due:        { fr: "À verser à l'État", en: "Due to the State", ru: "К уплате государству" },
+  fi_ttc:        { fr: "Recette TTC", en: "Revenue (incl. tax)", ru: "Доход с налогом" },
+  fi_scale:      { fr: "Barème des taxes", en: "Tax scale", ru: "Ставки налогов" },
+  fi_tva_l:      { fr: "TVA (%)", en: "VAT (%)", ru: "НДС (%)" },
+  fi_sej_l:      { fr: "Taxe de séjour (FCFA / nuitée)", en: "Tourist tax (FCFA / night)", ru: "Туристический сбор (FCFA / ночь)" },
+  fi_imp_l:      { fr: "Impôt sur les recettes (%)", en: "Revenue tax (%)", ru: "Налог на доход (%)" },
+  fi_save:       { fr: "Enregistrer le barème", en: "Save scale", ru: "Сохранить ставки" },
+  fi_saved:      { fr: "Barème enregistré et partagé.", en: "Scale saved and shared.", ru: "Ставки сохранены." },
+  fi_by_hotel:   { fr: "Recettes et imposition par établissement", en: "Revenue and tax by hotel", ru: "Доходы и налоги по гостиницам" },
+  fi_empty:      { fr: "Aucune recette sur la période. Renseignez le tarif de la nuitée de chaque établissement.", en: "No revenue in this period. Set each hotel's nightly rate.", ru: "Нет доходов за период. Укажите цену ночи для каждой гостиницы." },
+  fi_notarif:    { fr: "Tarif de la nuitée non renseigné pour : {h}. Leurs recettes, TVA et impôt ne sont pas calculés (Établissements → Modifier).", en: "Nightly rate missing for: {h}. Their revenue, VAT and tax are not computed (Hotels → Edit).", ru: "Не указана цена ночи: {h}. Доход, НДС и налог не рассчитаны (Гостиницы → Изменить)." },
+  fi_total:      { fr: "TOTAL", en: "TOTAL", ru: "ИТОГО" },
+  fi_csv:        { fr: "⬇ CSV", en: "⬇ CSV", ru: "⬇ CSV" },
+  fi_pdf:        { fr: "🖨 PDF", en: "🖨 PDF", ru: "🖨 PDF" },
   r_admin:       { fr: "ADMIN", en: "ADMIN", ru: "АДМИН" },
   /* Notices */
   n_required:    { fr: "Champs obligatoires manquants : nom, prénom, n° de document et chambre.", en: "Missing required fields: surname, given name, document No. and room.", ru: "Не заполнены обязательные поля: фамилия, имя, № документа и номер." },
@@ -442,13 +474,13 @@ function LangSwitch({ dark }) {
 /* ---------------- Données de démonstration ---------------- */
 
 const HOTELS_INIT = [
-  { id: "H01", nom: "Hôtel Ledger Plaza", prefecture: "Bangui", ville: "Bangui", quartier: "Centre-ville", tel: "+236 72 00 00 01", chambres: 180, actif: true },
-  { id: "H02", nom: "Hôtel Oubangui", prefecture: "Bangui", ville: "Bangui", quartier: "Bord du fleuve", tel: "+236 72 00 00 02", chambres: 60, actif: true },
-  { id: "H03", nom: "JM Résidence", prefecture: "Bangui", ville: "Bangui", quartier: "Sica II", tel: "+236 72 00 00 03", chambres: 24, actif: true },
-  { id: "H04", nom: "Hôtel du Centre", prefecture: "Mambéré-Kadéï", ville: "Berbérati", quartier: "Centre", tel: "+236 72 00 00 04", chambres: 18, actif: true },
+  { id: "H01", nom: "Hôtel Ledger Plaza", prefecture: "Bangui", ville: "Bangui", quartier: "Centre-ville", tel: "+236 72 00 00 01", chambres: 180, tarif: 85000, actif: true },
+  { id: "H02", nom: "Hôtel Oubangui", prefecture: "Bangui", ville: "Bangui", quartier: "Bord du fleuve", tel: "+236 72 00 00 02", chambres: 60, tarif: 45000, actif: true },
+  { id: "H03", nom: "JM Résidence", prefecture: "Bangui", ville: "Bangui", quartier: "Sica II", tel: "+236 72 00 00 03", chambres: 24, tarif: 30000, actif: true },
+  { id: "H04", nom: "Hôtel du Centre", prefecture: "Mambéré-Kadéï", ville: "Berbérati", quartier: "Centre", tel: "+236 72 00 00 04", chambres: 18, tarif: 25000, actif: true },
 ];
 
-const APP_VERSION = "4.2.0";
+const APP_VERSION = "4.3.0";
 
 const PASS_POLICE = process.env.NEXT_PUBLIC_PASS_POLICE || "police123";
 const PASS_HOTEL = process.env.NEXT_PUBLIC_PASS_HOTEL || "hotel123";
@@ -465,6 +497,7 @@ const USERS_INIT = [
   { id: "U2", login: "ledger", pass: PASS_HOTEL, role: "HOTEL", nom: "Réception Ledger Plaza", hotelId: "H01" },
   { id: "U3", login: "oubangui", pass: PASS_HOTEL, role: "HOTEL", nom: "Réception Hôtel Oubangui", hotelId: "H02" },
   { id: "U4", login: "admin", pass: PASS_ADMIN, role: "ADMIN", nom: "Administrateur système", hotelId: null },
+  ...(SHOW_DEMO_ACCOUNTS ? [{ id: "U5", login: "fiscal", pass: "fiscal123", role: "FISCAL", nom: "Régie fiscale — Direction des Impôts", hotelId: null }] : []),
 ];
 
 function normLogin(s) {
@@ -498,6 +531,7 @@ function matchUser(list, login, pass) {
 }
 
 const now = () => new Date().toISOString();
+const FISCAL_DEFAUT = { tva: 19, sejour: 2000, impot: 5 };
 const today = new Date();
 const daysAgo = (n, h = 10) => { const d = new Date(today); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
 
@@ -1879,14 +1913,143 @@ function HotelView({ user, hotels, users, setUsers, sejours, setSejours, watchli
 
 /* ---------------- Console POLICE / ADMIN ---------------- */
 
-function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejours, watchlist, setWatchlist, alerts, setAlerts, journal, setJournal, log, alertsJump, lastSync, setLastSync, resetLocal, resetServer, dbSnapshot, serverOk, onSyncNow }) {
+/* ---------------- Régie fiscale : recettes hôtelières et taxes dues à l'État ---------------- */
+
+const fmtMoney = (n) => (Math.round(n || 0)).toLocaleString("fr-FR") + " F";
+
+function fiscalStart(period) {
+  const n = new Date();
+  if (period === "jour") { n.setHours(0, 0, 0, 0); return n.getTime(); }
+  if (period === "semaine") { n.setHours(0, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7)); return n.getTime(); }
+  if (period === "mois") return new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+  if (period === "annee") return new Date(n.getFullYear(), 0, 1).getTime();
+  return 0;
+}
+
+function nightsInWindow(s, start, end) {
+  const a = new Date(s.entree).getTime();
+  const b = (s.sortie ? new Date(s.sortie) : new Date()).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  const lo = Math.max(a, start), hi = Math.min(b, end);
+  if (hi <= lo) return 0;
+  return Math.max(1, Math.ceil((hi - lo) / 864e5));
+}
+
+function fiscalRows(hotels, sejours, cfg, period) {
+  const start = fiscalStart(period), end = Date.now();
+  return hotels.map((h) => {
+    let nights = 0, rec = 0, stays = 0;
+    sejours.forEach((s) => {
+      if (s.hotelId !== h.id || !s.entree) return;
+      const n = nightsInWindow(s, start, end);
+      if (n > 0) { nights += n; rec += (s.tarif != null ? Number(s.tarif) : Number(h.tarif) || 0) * n; stays++; }
+    });
+    const tva = rec * cfg.tva / 100, sejour = nights * cfg.sejour, impot = rec * cfg.impot / 100;
+    return { h, stays, nights, rec, tva, sejour, impot, due: tva + sejour + impot, ttc: rec + tva + sejour };
+  }).filter((r) => r.stays > 0).sort((a, b) => b.due - a.due);
+}
+
+function FiscalView({ hotels, sejours, fiscal, setFiscal, canEdit, log }) {
+  const t = useT();
+  const [period, setPeriod] = useState("mois");
+  const cfg = { ...FISCAL_DEFAUT, ...(fiscal || {}) };
+  const [draft, setDraft] = useState({ tva: String(cfg.tva), sejour: String(cfg.sejour), impot: String(cfg.impot) });
+  const [notice, setNotice] = useState("");
+  const rows = useMemo(() => fiscalRows(hotels, sejours, { ...FISCAL_DEFAUT, ...(fiscal || {}) }, period), [hotels, sejours, fiscal, period]);
+  const T = rows.reduce((o, r) => ({ nights: o.nights + r.nights, rec: o.rec + r.rec, tva: o.tva + r.tva, sejour: o.sejour + r.sejour, impot: o.impot + r.impot, due: o.due + r.due, ttc: o.ttc + r.ttc }), { nights: 0, rec: 0, tva: 0, sejour: 0, impot: 0, due: 0, ttc: 0 });
+  const periods = [["jour", "fi_day"], ["semaine", "fi_week"], ["mois", "fi_month"], ["annee", "fi_year"], ["0", "fi_all"]];
+  const num = (v) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? x : 0; };
+
+  const saveScale = () => {
+    const next = { tva: Math.min(100, num(draft.tva)), sejour: num(draft.sejour), impot: Math.min(100, num(draft.impot)) };
+    setFiscal(next);
+    log(`Barème fiscal modifié : TVA ${next.tva} % · taxe de séjour ${next.sejour} F/nuitée · impôt ${next.impot} %`, "FISCAL");
+    setNotice(t("fi_saved"));
+  };
+
+  const head = [t("h_name"), t("h_city"), t("fi_stays"), t("fi_nights"), t("fi_rec"), t("fi_sej"), t("fi_tva"), t("fi_imp"), t("fi_due"), t("fi_ttc")];
+  const body = rows.map((r) => [r.h.nom, r.h.ville, r.stays, r.nights, ...[r.rec, r.sejour, r.tva, r.impot, r.due, r.ttc].map(Math.round)]);
+  const foot = [t("fi_total"), "", rows.reduce((a, r) => a + r.stays, 0), T.nights, ...[T.rec, T.sejour, T.tva, T.impot, T.due, T.ttc].map(Math.round)];
+  const exportCsv = () => {
+    downloadFile(`regie_fiscale_${period}_${now().slice(0, 10)}.csv`, "﻿" + head.map(csvEsc).join(";") + "\n" + [...body, foot].map((l) => l.map(csvEsc).join(";")).join("\n"), "text/csv;charset=utf-8");
+    log(`Export régie fiscale CSV (${rows.length} établissements, période ${period})`, "EXPORT");
+  };
+  const exportPdf = () => {
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const cell = (v, i) => `<td>${i > 3 ? esc(fmtMoney(v)) : esc(v)}</td>`;
+    const html = `<!doctype html><meta charset="utf-8"><title>${esc(t("fi_title"))}</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#15202e}h1{font-size:16px;text-transform:uppercase;text-align:center}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9aa;padding:4px 6px;text-align:right}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}tfoot td{font-weight:800;background:#eef2f7}th{background:#eef2f7;font-size:10px;text-transform:uppercase}.due{margin-top:12px;border:2px solid #15639c;padding:8px;display:flex;justify-content:space-between;font-weight:700}</style>
+<h1>République Centrafricaine — ${esc(t("fi_title"))}</h1><p>${esc(t("fi_period"))} : <b>${esc(t(periods.find((p) => p[0] === period)[1]))}</b> · ${esc(t("fi_tva"))} ${cfg.tva} % · ${esc(t("fi_sej"))} ${cfg.sejour} F · ${esc(t("fi_imp"))} ${cfg.impot} %</p>
+<table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${body.map((l) => `<tr>${l.map(cell).join("")}</tr>`).join("")}</tbody><tfoot><tr>${foot.map(cell).join("")}</tr></tfoot></table>
+<div class="due"><span>${esc(t("fi_due"))}</span><span>${esc(fmtMoney(T.due))}</span></div><script>window.onload=function(){window.print()}<\/script>`;
+    const w = window.open("", "_blank");
+    if (w && w.document) { w.document.open(); w.document.write(html); w.document.close(); }
+    else downloadFile("regie_fiscale.html", html, "text/html;charset=utf-8");
+    log(`Export régie fiscale PDF (période ${period}, à verser : ${fmtMoney(T.due)})`, "EXPORT");
+  };
+
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <Card>
+        <SectionTitle right={<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><Btn small kind="ghost" onClick={exportCsv}>{t("fi_csv")}</Btn><Btn small kind="ghost" onClick={exportPdf}>{t("fi_pdf")}</Btn></div>}>{t("fi_title")}</SectionTitle>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 14 }}>
+          <span style={{ fontSize: 12, color: C.gray, marginRight: 4 }}>{t("fi_period")}</span>
+          {periods.map(([k, label]) => <Btn key={k} small kind={period === k ? "primary" : "ghost"} onClick={() => setPeriod(k)}>{t(label)}</Btn>)}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10 }}>
+          <Stat label={`${t("fi_rec")} · ${T.nights} ${t("fi_nights")}`} value={fmtMoney(T.rec)} />
+          <Stat label={t("fi_tva")} value={fmtMoney(T.tva)} />
+          <Stat label={t("fi_sej")} value={fmtMoney(T.sejour)} />
+          <Stat label={t("fi_due")} value={fmtMoney(T.due)} accent={C.gold} />
+        </div>
+      </Card>
+
+      {canEdit && (
+        <Card>
+          <SectionTitle>{t("fi_scale")}</SectionTitle>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10, alignItems: "end" }}>
+            <Field label={t("fi_tva_l")}><input className="sigch-input" style={inputStyle} type="number" min="0" max="100" step="0.5" value={draft.tva} onChange={(e) => setDraft({ ...draft, tva: e.target.value })} /></Field>
+            <Field label={t("fi_sej_l")}><input className="sigch-input" style={inputStyle} type="number" min="0" step="100" value={draft.sejour} onChange={(e) => setDraft({ ...draft, sejour: e.target.value })} /></Field>
+            <Field label={t("fi_imp_l")}><input className="sigch-input" style={inputStyle} type="number" min="0" max="100" step="0.5" value={draft.impot} onChange={(e) => setDraft({ ...draft, impot: e.target.value })} /></Field>
+            <div><Btn onClick={saveScale}>{t("fi_save")}</Btn></div>
+          </div>
+          {notice && <div style={{ marginTop: 10, fontSize: 12.5, fontWeight: 600, color: C.green }}>{notice}</div>}
+        </Card>
+      )}
+
+      <Card>
+        <SectionTitle>{t("fi_by_hotel")}</SectionTitle>
+        {rows.length === 0 && <div style={{ color: C.gray, fontSize: 13 }}>{t("fi_empty")}</div>}
+        {rows.some((r) => !r.rec) && (
+          <div style={{ borderRadius: 4, padding: "8px 12px", marginBottom: 8, fontSize: 12.5, fontWeight: 600, background: C.redSoft, color: C.red }}>
+            {t("fi_notarif").replace("{h}", rows.filter((r) => !r.rec).map((r) => r.h.nom).join(", "))}
+          </div>
+        )}
+        {rows.map((r) => (
+          <div key={r.h.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.line}`, flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ fontWeight: 800 }}>{r.h.nom}</div>
+              <div style={{ fontSize: 12, color: C.gray }}>{r.h.ville} · {r.stays} {t("fi_stays")} · {r.nights} {t("fi_nights")} · {t("fi_rec")} {fmtMoney(r.rec)}</div>
+              <div style={{ fontSize: 12, color: C.gray }}>{t("fi_sej")} {fmtMoney(r.sejour)} · {t("fi_tva")} {fmtMoney(r.tva)} · {t("fi_imp")} {fmtMoney(r.impot)}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 16 }}>{fmtMoney(r.due)}</div>
+              <div style={{ fontSize: 11, color: C.gray }}>{t("fi_due")}</div>
+            </div>
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejours, watchlist, setWatchlist, alerts, setAlerts, journal, setJournal, log, alertsJump, lastSync, setLastSync, resetLocal, resetServer, dbSnapshot, serverOk, onSyncNow, fiscal, setFiscal }) {
   const t = useT();
   const countryOpts = useCountryOptions();
   const [tab, setTab] = useState("dash");
   const Q0 = { texte: "", hotelId: "", ville: "", nat: "", statut: "", typeDoc: "", sexe: "", du: "", au: "" };
   const [q, setQ] = useState(Q0);
   const W0 = { id: "", nom: "", prenom: "", numDoc: "", motif: "", niveau: "ORANGE" };
-  const H0 = { id: "", nom: "", prefecture: "", ville: "", quartier: "", tel: "", chambres: "", login: "", pass: "" };
+  const H0 = { id: "", nom: "", prefecture: "", ville: "", quartier: "", tel: "", chambres: "", tarif: "", login: "", pass: "" };
   const U0 = { id: "", login: "", pass: "", role: "POLICE", nom: "", hotelId: "", dept: "", commissariat: "" };
   const [wForm, setWForm] = useState(W0);
   const [hForm, setHForm] = useState(H0);
@@ -2010,7 +2173,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
     const fmt = badFormat([["hotel", hForm.nom], ["lieu", hForm.quartier], ["tel", hForm.tel], ["rooms", hForm.chambres], ["login", hForm.login], ["pass", hForm.pass]]);
     if (fmt) { setHNotice({ ok: false, t: t(fmt) }); return; }
     if (!hForm.nom || !hForm.ville) { setHNotice({ ok: false, t: t("n_hreq") }); return; }
-    const fields = { nom: hForm.nom.trim(), prefecture: hForm.prefecture, ville: hForm.ville, quartier: (hForm.quartier || "").trim(), tel: (hForm.tel || "").trim(), chambres: parseInt(hForm.chambres || "0", 10) };
+    const fields = { nom: hForm.nom.trim(), prefecture: hForm.prefecture, ville: hForm.ville, quartier: (hForm.quartier || "").trim(), tel: (hForm.tel || "").trim(), chambres: parseInt(hForm.chambres || "0", 10), tarif: Math.max(0, parseInt(hForm.tarif || "0", 10) || 0) };
     if (hForm.id) {
       const account = users.find((u) => u.role === "HOTEL" && u.hotelId === hForm.id);
       const login = hForm.login.trim();
@@ -2037,7 +2200,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
 
   const beginHotel = (h) => {
     const account = users.find((u) => u.role === "HOTEL" && u.hotelId === h.id);
-    setHForm({ id: h.id, nom: h.nom || "", prefecture: h.prefecture || "", ville: h.ville || "", quartier: h.quartier || "", tel: h.tel || "", chambres: h.chambres || "", login: account ? account.login : "", pass: "" });
+    setHForm({ id: h.id, nom: h.nom || "", prefecture: h.prefecture || "", ville: h.ville || "", quartier: h.quartier || "", tel: h.tel || "", chambres: h.chambres || "", tarif: h.tarif || "", login: account ? account.login : "", pass: "" });
     setHNotice(null);
     setTab("hotels");
   };
@@ -2183,7 +2346,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
     r.readAsText(f);
   };
 
-  const TAB_FR = { dash: "Tableau de bord", search: "Recherche nationale", alerts: "Alertes", watch: "Personnes signalées", journal: "Journal", hotels: "Établissements", users: "Comptes utilisateurs", sync: "Synchronisation" };
+  const TAB_FR = { dash: "Tableau de bord", search: "Recherche nationale", alerts: "Alertes", watch: "Personnes signalées", journal: "Journal", fiscal: "Régie fiscale", hotels: "Établissements", users: "Comptes utilisateurs", sync: "Synchronisation" };
   const goTab = (k) => { if (k !== tab) log(`Consultation : ${TAB_FR[k]}`, "CONSULTATION"); setTab(k); };
   const goSearch = (patch) => { setQ({ ...Q0, ...patch }); goTab("search"); };
   const dateISO = (msAgo) => new Date(Date.now() - msAgo).toISOString().slice(0, 10);
@@ -2196,12 +2359,13 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
     ["alerts", `${t("tab_alerts")} (${alertesActives.length})`, alertesActives.length > 0],
     ["watch", t("tab_watch")],
   ];
+  if (isAdmin) tabs.push(["fiscal", t("fi_tab")]);
   if (isAdmin) tabs.push(["journal", t("tab_journal")]);
   if (isAdmin) tabs.push(["hotels", t("tab_hotels")]);
   tabs.push(["users", t("tab_users")]);
   if (isAdmin) tabs.push(["sync", t("sync_title")]);
 
-  const roleBadge = (r) => r === "POLICE" ? t("r_police") : r === "HOTEL" ? t("r_hotel") : t("r_admin");
+  const roleBadge = (r) => r === "POLICE" ? t("r_police") : r === "HOTEL" ? t("r_hotel") : r === "FISCAL" ? t("r_fiscal") : t("r_admin");
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -2475,6 +2639,8 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
         </div>
       )}
 
+      {isAdmin && tab === "fiscal" && <FiscalView hotels={hotels} sejours={sejours} fiscal={fiscal} setFiscal={setFiscal} canEdit log={log} />}
+
       {isAdmin && tab === "journal" && (
         <Card>
           <SectionTitle right={isAdmin && journal.length > 0 && (
@@ -2552,6 +2718,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               </Field>
               <Field label={t("h_phone")}><VInput kind="tel" type="tel" value={hForm.tel} onChange={(e) => setHForm({ ...hForm, tel: e.target.value })} /></Field>
               <Field label={t("h_rooms")}><VInput kind="rooms" type="number" value={hForm.chambres} onChange={(e) => setHForm({ ...hForm, chambres: e.target.value })} /></Field>
+              <Field label={t("h_tarif")}><input className="sigch-input" style={inputStyle} type="number" min="0" step="500" value={hForm.tarif} onChange={(e) => setHForm({ ...hForm, tarif: e.target.value })} /></Field>
               <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 10, fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", color: C.head }}>{t("h_account")}</div>
               <Field label={t("login_id")}><VInput kind="login" value={hForm.login} onChange={(e) => setHForm({ ...hForm, login: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
               <Field label={hForm.id ? t("u_passkeep") : t("login_pass")}><VInput kind="pass" value={hForm.pass} onChange={(e) => setHForm({ ...hForm, pass: e.target.value })} style={{ ...inputStyle, fontFamily: mono }} /></Field>
@@ -2573,7 +2740,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
               <div key={h.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: `1px solid ${C.line}`, flexWrap: "wrap" }}>
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <div style={{ fontWeight: 800 }}>{h.nom} <span style={{ fontFamily: mono, fontSize: 11, color: C.gray }}>{h.id}</span></div>
-                  <div style={{ fontSize: 12, color: C.gray }}>{h.ville}{h.prefecture ? " (" + h.prefecture + ")" : ""} — {h.quartier} · {h.chambres} {t("rooms_abbr")} · {h.tel}</div>
+                  <div style={{ fontSize: 12, color: C.gray }}>{h.ville}{h.prefecture ? " (" + h.prefecture + ")" : ""} — {h.quartier} · {h.chambres} {t("rooms_abbr")}{h.tarif ? " · " + fmtMoney(h.tarif) + "/" + t("fi_night") : ""} · {h.tel}</div>
                 </div>
                 <Badge bg={h.actif ? C.greenSoft : C.redSoft} fg={h.actif ? C.green : C.red}>{h.actif ? t("h_active") : t("h_susp")}</Badge>
                 <Btn small kind="ghost" onClick={() => beginHotel(h)}>{t("b_edit")}</Btn>
@@ -2593,6 +2760,7 @@ function Console({ isAdmin, hotels, setHotels, users, setUsers, sejours, setSejo
                 <select className="sigch-input" style={inputStyle} value={uForm.role} onChange={(e) => setUForm({ ...uForm, role: e.target.value })}>
                   <option value="POLICE">{t("r_police")}</option>
                   <option value="HOTEL">{t("r_hotel")}</option>
+                  <option value="FISCAL">{t("r_fiscal")}</option>
                   {isAdmin && <option value="ADMIN">{t("r_admin")}</option>}
                 </select>
               </Field>
@@ -2911,7 +3079,8 @@ function Login({ users, hotels, onLogin, onResetLocal }) {
               <strong>{t("demo")}</strong><br />
               Police : <code style={{ fontFamily: mono }}>police / {PASS_POLICE}</code><br />
               Hôtel : <code style={{ fontFamily: mono }}>ledger / {PASS_HOTEL}</code> · <code style={{ fontFamily: mono }}>oubangui / {PASS_HOTEL}</code><br />
-              Admin : <code style={{ fontFamily: mono }}>admin / {PASS_ADMIN}</code>
+              Admin : <code style={{ fontFamily: mono }}>admin / {PASS_ADMIN}</code><br />
+              Fiscal : <code style={{ fontFamily: mono }}>fiscal / fiscal123</code>
             </div>
           )}
         </Card>
@@ -2944,7 +3113,7 @@ function saveDB(db) {
 function clearDB() { try { localStorage.removeItem(DB_KEY); } catch (e) {} }
 
 function seedState() {
-  return { users: USERS_INIT, hotels: HOTELS_INIT, sejours: SEJOURS_INIT, watchlist: WATCHLIST_INIT, journal: [], alerts: [], dirty: 0, lastSync: null };
+  return { users: USERS_INIT, hotels: HOTELS_INIT, sejours: SEJOURS_INIT, watchlist: WATCHLIST_INIT, journal: [], alerts: [], fiscal: FISCAL_DEFAUT, dirty: 0, lastSync: null };
 }
 
 function normalizeClientDb(d) {
@@ -2956,6 +3125,7 @@ function normalizeClientDb(d) {
     watchlist: Array.isArray(d.watchlist) ? d.watchlist : WATCHLIST_INIT,
     journal: Array.isArray(d.journal) ? d.journal : [],
     alerts: Array.isArray(d.alerts) ? d.alerts : [],
+    fiscal: d.fiscal && typeof d.fiscal === "object" ? { ...FISCAL_DEFAUT, ...d.fiscal } : FISCAL_DEFAUT,
     lastSync: d.lastSync || null,
     dirty: Number(d.dirty) || 0,
   };
@@ -2993,6 +3163,7 @@ function Shell() {
   const [watchlist, setWatchlist] = useState(boot.current.watchlist);
   const [alerts, setAlerts] = useState(boot.current.alerts || []);
   const [journal, setJournal] = useState(boot.current.journal || []);
+  const [fiscal, setFiscal] = useState(boot.current.fiscal || FISCAL_DEFAUT);
   const [user, setUser] = useState(null);
   const [lastSync, setLastSync] = useState(boot.current.lastSync || null);
   const [serverOk, setServerOk] = useState(false);
@@ -3002,8 +3173,8 @@ function Shell() {
   const serverReady = useRef(false);
   const pendingLocal = useRef(false);
   const lastPulledDirty = useRef(Number(boot.current.dirty) || 0);
-  const dbRef = useRef({ users, hotels, sejours, watchlist, journal, alerts, lastSync });
-  dbRef.current = { users, hotels, sejours, watchlist, journal, alerts, lastSync };
+  const dbRef = useRef({ users, hotels, sejours, watchlist, journal, alerts, fiscal, lastSync });
+  dbRef.current = { users, hotels, sejours, watchlist, journal, alerts, fiscal, lastSync };
 
   const applyDb = useCallback((raw) => {
     const n = normalizeClientDb(raw);
@@ -3014,6 +3185,7 @@ function Shell() {
     setWatchlist(n.watchlist);
     setJournal(n.journal);
     setAlerts(n.alerts);
+    setFiscal(n.fiscal);
     if (n.lastSync) setLastSync(n.lastSync);
     lastPulledDirty.current = n.dirty;
     saveDB(n);
@@ -3083,7 +3255,7 @@ function Shell() {
 
   /* Auto-sauvegarde locale + envoi au serveur central */
   useEffect(() => {
-    const snapshot = { users, hotels, sejours, watchlist, journal, alerts, lastSync, dirty: Date.now() };
+    const snapshot = { users, hotels, sejours, watchlist, journal, alerts, fiscal, lastSync, dirty: Date.now() };
     saveDB(snapshot);
     if (!serverReady.current || applyingRemote.current) return;
     pendingLocal.current = true;
@@ -3092,7 +3264,7 @@ function Shell() {
       pushNow().catch(() => setServerOk(false));
     }, 700);
     return () => clearTimeout(saveTimer.current);
-  }, [users, hotels, sejours, watchlist, journal, alerts, pushNow]);
+  }, [users, hotels, sejours, watchlist, journal, alerts, fiscal, pushNow]);
 
   useEffect(() => {
     applyingRemote.current = false;
@@ -3156,7 +3328,7 @@ function Shell() {
 
   if (!user) return <Login users={users} hotels={hotels} onResetLocal={resetLocal} onLogin={(u) => { lastActivity.current = Date.now(); setUser(u); log(`Connexion : ${u.nom}`, "SESSION", u.nom); }} />;
 
-  const roleLabel = { POLICE: t("role_police"), HOTEL: t("role_hotel"), ADMIN: t("role_admin") }[user.role];
+  const roleLabel = { POLICE: t("role_police"), HOTEL: t("role_hotel"), ADMIN: t("role_admin"), FISCAL: t("role_fiscal") }[user.role];
 
   return (
     <div className="sigch-app" style={{ minHeight: "100vh", background: C.paper, color: C.ink, fontFamily: "'Segoe UI', system-ui, Arial, sans-serif", position: "relative" }}>
@@ -3185,12 +3357,13 @@ function Shell() {
       </header>
       <main className="sigch-main" style={{ maxWidth: 1200, margin: "0 auto", padding: 20, position: "relative", zIndex: 1 }}>
         {user.role === "HOTEL" && <HotelView user={user} hotels={hotels} users={users} setUsers={setUsers} sejours={sejours} setSejours={setSejours} watchlist={watchlist} addAlert={addAlert} log={log} />}
+        {user.role === "FISCAL" && <FiscalView hotels={hotels} sejours={sejours} fiscal={fiscal} setFiscal={setFiscal} canEdit log={log} />}
         {(user.role === "POLICE" || user.role === "ADMIN") && (
           <Console isAdmin={user.role === "ADMIN"} hotels={hotels} setHotels={setHotels} users={users} setUsers={setUsers}
             sejours={sejours} setSejours={setSejours} watchlist={watchlist} setWatchlist={setWatchlist}
             alerts={alerts} setAlerts={setAlerts} journal={journal} setJournal={setJournal} log={log} alertsJump={alertsJump}
             lastSync={lastSync} setLastSync={setLastSync} resetLocal={resetLocal} resetServer={resetServer}
-            serverOk={serverOk} onSyncNow={() => pullNow(false)}
+            serverOk={serverOk} onSyncNow={() => pullNow(false)} fiscal={fiscal} setFiscal={setFiscal}
             dbSnapshot={() => ({ ...dbRef.current, dirty: lastPulledDirty.current })} />
         )}
       </main>
