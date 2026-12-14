@@ -1,0 +1,13 @@
+{
+  "appId": "cf.sigch.hotel",
+  "appName": "SIGCH",
+  "webDir": "www",
+  "backgroundColor": "#15639c",
+  "server": {
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

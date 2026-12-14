@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SIGCH</string>
+    <string name="title_activity_main">SIGCH</string>
+    <string name="package_name">cf.sigch.hotel</string>
+    <string name="custom_url_scheme">cf.sigch.hotel</string>
+</resources>

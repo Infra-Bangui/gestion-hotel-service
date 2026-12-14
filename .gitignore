@@ -46,3 +46,15 @@ next-env.d.ts
 
 # moteur OCR copié au démarrage (scripts/copy-tess.mjs)
 /public/tess/
+
+# Android
+/dist/
+/mobile/node_modules/
+/mobile/android/.gradle/
+/mobile/android/build/
+/mobile/android/app/build/
+/mobile/android/local.properties
+/mobile/android/capacitor-cordova-android-plugins/build/
+/mobile/android/app/src/main/assets/public/
+/mobile/android/app/src/main/assets/capacitor.*.json
+/mobile/android/app/src/main/assets/capacitor.config.json

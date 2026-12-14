@@ -1,5 +1,5 @@
 /* SIGCH — Service Worker : fonctionnement hors ligne (cache de l\'application + moteur OCR) */
-const CACHE = "sigch-v2";
+const CACHE = "sigch-v3";
 const ASSETS = [
   "/", "/manifest.webmanifest",
   "/icon-192.png", "/icon-512.png",
@@ -23,6 +23,16 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   // Ne pas cacher les API dynamiques
   if (url.pathname.startsWith("/api/")) return;
+  // Réseau d'abord pour l'application (évite de servir une version périmée après mise à jour)
+  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/sigch-app.js" || url.pathname.startsWith("/_next/")) {
+    e.respondWith(
+      fetch(req).then((res) => {
+        try { if (res && res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } } catch (_) {}
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match("/")))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       try {

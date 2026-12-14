@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15639c">
+<title>SIGCH</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#15639c;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#10222f}
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.card{background:#fff;border-radius:18px;padding:28px 24px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+img{width:72px;height:72px;border-radius:16px;display:block;margin:0 auto 12px}
+h1{font-size:22px;margin:0 0 4px;text-align:center}
+p{font-size:14px;color:#52646f;margin:0 0 18px;text-align:center;line-height:1.45}
+label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
+input{width:100%;font-size:17px;padding:14px;border:1.5px solid #c5d3dc;border-radius:12px;outline:none}
+input:focus{border-color:#15639c}
+button{width:100%;margin-top:14px;font-size:16px;font-weight:700;padding:15px;border:0;border-radius:12px;background:#15639c;color:#fff}
+button:active{opacity:.85}
+.err{color:#b3261e;font-size:13px;min-height:18px;margin-top:10px;text-align:center}
+.link{background:none;color:#15639c;font-weight:600;font-size:14px;margin-top:6px;padding:10px}
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="icon.png" alt="">
+  <h1>SIGCH</h1>
+  <p>Contrôle National Hôtelier<br>Saisissez l'adresse du serveur SIGCH (une seule fois).</p>
+  <form id="f" autocomplete="off">
+    <label for="u">Adresse du serveur</label>
+    <input id="u" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://192.168.10.183:8080" required>
+    <button type="submit">Se connecter</button>
+    <div class="err" id="e"></div>
+  </form>
+</div>
+<script>
+(function(){
+  var KEY="sigch.serverUrl", u=document.getElementById("u"), e=document.getElementById("e");
+  function norm(v){
+    v=(v||"").trim(); if(!v) return "";
+    if(!/^https?:\/\//i.test(v)) v=(/^(\d{1,3}\.){3}\d{1,3}|localhost/.test(v)?"http://":"https://")+v;
+    try{ var x=new URL(v); return x.origin+(x.pathname==="/"?"":x.pathname.replace(/\/$/,"")); }catch(_){ return ""; }
+  }
+  function go(url){ location.replace(url+"/"); }
+  var q=new URLSearchParams(location.search), saved=localStorage.getItem(KEY);
+  if(q.get("reset")==="1"){ localStorage.removeItem(KEY); saved=null; }
+  if(saved){ u.value=saved; document.getElementById("f").style.opacity=.5; go(saved); return; }
+  document.getElementById("f").addEventListener("submit",function(ev){
+    ev.preventDefault(); var url=norm(u.value);
+    if(!url){ e.textContent="Adresse invalide."; return; }
+    e.textContent="Vérification…";
+    var c=new AbortController(), t=setTimeout(function(){c.abort()},8000);
+    fetch(url+"/api/health",{signal:c.signal,mode:"no-cors"}).then(function(){
+      clearTimeout(t); localStorage.setItem(KEY,url); go(url);
+    }).catch(function(){
+      clearTimeout(t); e.textContent="Serveur injoignable. Vérifiez l'adresse et le réseau.";
+    });
+  });
+})();
+</script>
+</body>
+</html>

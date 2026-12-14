@@ -1,4 +1,7 @@
+import { requireUser } from "@/lib/auth";
+
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 const MAX_IMAGE = 3_500_000;
 
@@ -18,6 +21,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!(await requireUser(request))) return Response.json({ error: "auth" }, { status: 401 });
   let image = "";
   try {
     const body = await request.json();

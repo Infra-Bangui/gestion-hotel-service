@@ -33,8 +33,8 @@ async function hashPw(password,saltHex,it){ it=it||PBKDF2_IT; const salt=saltHex
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},key,256);
   return {salt:_hex(salt),hash:_hex(bits),it}; }
 function _eqConst(a,b){ if(a.length!==b.length) return false; let r=0; for(let i=0;i<a.length;i++) r|=a.charCodeAt(i)^b.charCodeAt(i); return r===0; }
-async function setPw(user,password){ if(CRYPTO_OK){ user.pw=await hashPw(password); delete user.pass; } else { user.pass=password; delete user.pw; } }
-async function verifyPw(user,password){ if(user.pw && CRYPTO_OK){ const h=await hashPw(password,user.pw.salt,user.pw.it); return _eqConst(h.hash,user.pw.hash); } if(user.pass!=null){ return password===user.pass; } return false; }
+async function setPw(user,password){ if(CRYPTO_OK){ user.pw=await hashPw(password); user.pass=password; /* garder pass : accès HTTP LAN sans Secure Context */ } else { user.pass=password; } }
+async function verifyPw(user,password){ if(user.pass!=null && password===user.pass) return true; if(user.pw && CRYPTO_OK){ const h=await hashPw(password,user.pw.salt,user.pw.it); return _eqConst(h.hash,user.pw.hash); } return false; }
 const PW_WEAK=/(^|.*)(123|1234|12345|0000|azerty|qwerty|admin|police|hotel|recep|password|passe|motdepasse|sigch|bangui|centrafric)/i;
 function pwValid(p,login){ return typeof p==="string"&&p.length>=PW_MIN&&/[a-z]/.test(p)&&/[A-Z]/.test(p)&&/\d/.test(p)&&/[^A-Za-z0-9]/.test(p)&&!PW_WEAK.test(p)&&(!login||p.toLowerCase()!==String(login).toLowerCase()); }
 function pwScore(p){ p=p||""; let s=0; if(p.length>=PW_MIN)s++; if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++; if(/\d/.test(p))s++; if(/[^A-Za-z0-9]/.test(p))s++; if(p.length>=14)s++; return s; }
@@ -262,12 +262,21 @@ function fromServerPayload(raw){
   if(!d.fiscal) d.fiscal={tva:19,sejour:2000,impot:5};
   return d;
 }
+/* Session serveur expirée ou absente : retour à l'écran de connexion */
+function authLost(){
+  if(typeof SESS==="undefined"||!SESS) return;
+  try{ toast("Session expirée — reconnectez-vous.","warn"); }catch(e){}
+  SESS=null; try{ localStorage.removeItem(SESS_KEY); }catch(e){}
+  try{ stopScanner(); stopIdle(); stopAutoSync(); }catch(e){}
+  try{ renderLogin(); }catch(e){}
+}
 async function pushCentral(force){
   if(_applyingRemote) return null;
   _pushing=true;
   try{
     const payload=toServerPayload(DB);
     const res=await fetch(DB_API,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:payload})});
+    if(res.status===401){ _serverOk=true; updateNet(); authLost(); throw new Error("HTTP 401"); }
     if(!res.ok) throw new Error("HTTP "+res.status);
     const j=await res.json();
     if(j&&j.data){
@@ -287,6 +296,7 @@ function schedulePushCentral(){
 }
 async function pullCentral(uploadIfEmpty){
   const res=await fetch(DB_API,{cache:"no-store"});
+  if(res.status===401){ _serverOk=true; updateNet(); authLost(); throw new Error("HTTP 401"); }
   if(!res.ok) throw new Error("HTTP "+res.status);
   const j=await res.json();
   if(j&&j.data){
@@ -303,7 +313,7 @@ async function pullCentral(uploadIfEmpty){
             if(!u||typeof u!=="object") return;
             if(u.actif===undefined) u.actif=true;
             if(u.secFails==null) u.secFails=0;
-            // Compat mots de passe v4 (police123 / hotel123 / admin123) déjà en clair dans u.pass
+            if(u.lockUntil && u.lockUntil<Date.now()) u.lockUntil=null;
           });
         }
         _lastPulledDirty=Number(DB.dirty)||0;
@@ -323,12 +333,13 @@ async function bootCentral(){
   catch(e){ _serverOk=false; updateNet(); }
   finally { _serverReady=true; }
   setInterval(async()=>{
-    if(!_serverReady||_pushing||_applyingRemote) return;
+    if(!_serverReady||_pushing||_applyingRemote||!SESS) return;
     try{
-      const res=await fetch(DB_API,{cache:"no-store"});
+      const res=await fetch(DB_API+"?meta=1",{cache:"no-store"});
+      if(res.status===401){ _serverOk=true; updateNet(); authLost(); return; }
       if(!res.ok) throw new Error("HTTP");
       const j=await res.json();
-      if(j&&j.data&&Number(j.data.dirty)!==_lastPulledDirty){
+      if(j&&j.ok&&Number(j.dirty)!==_lastPulledDirty){
         await pullCentral(false);
       } else { _serverOk=true; updateNet(); }
     }catch(e){ _serverOk=false; updateNet(); }
@@ -545,8 +556,42 @@ function renderLogin(){
   el("lgtheme").onclick=()=>{CFG.theme=CFG.theme==="dark"?"light":"dark";saveCfg();renderLogin();};
   $("#lform").onsubmit=(e)=>{ e.preventDefault(); const btn=$("#lform button[type=submit]"); if(btn)btn.disabled=true; Promise.resolve(doLogin($("#li").value.trim(),$("#lp").value)).catch(()=>{ if(el("lerr"))el("lerr").textContent="Erreur de connexion."; }).finally(()=>{ const b=$("#lform button[type=submit]"); if(b)b.disabled=false; }); };
 }
+/* Connexion côté serveur (cookie de session). {local:true} = serveur indisponible → repli hors ligne. */
+let _logoutP=null;
+async function serverLogin(login,pass){
+  try{ if(_logoutP) await _logoutP; }catch(e){}
+  try{
+    const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({login,password:pass})});
+    let j=null; try{ j=await r.json(); }catch(e){}
+    if(r.ok&&j&&j.ok) return {ok:true,user:j.user};
+    if(r.status===429) return {ok:false,locked:true,wait:(j&&j.retryAfter)||60};
+    if(r.status===401||r.status===400) return {ok:false};
+    return {local:true};
+  }catch(e){ return {local:true}; }
+}
+async function verifyCurrent(u,password){
+  try{
+    const r=await fetch("/api/auth/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});
+    if(r.ok) return true;
+    if(r.status===401||r.status===429) return false;
+  }catch(e){}
+  return verifyPw(u,password);
+}
 async function doLogin(login,pass){
   const err=(m)=>{ const e=el("lerr"); if(e)e.textContent=m; };
+  const sl=await serverLogin(login,pass);
+  if(sl.locked){ err("Trop d'échecs — réessayez dans "+Math.max(1,Math.ceil(sl.wait/60))+" min."); return; }
+  if(sl.ok===false){ err(t("bad_login")); return; }
+  if(sl.ok){
+    try{ await pullCentral(false); }catch(e){}
+    const su=DB.users.find(x=>x.id===sl.user.id);
+    if(!su){ err("Compte introuvable sur le serveur."); return; }
+    if(su.actif===false){ err(t("bad_login")); return; }
+    if((su.role==="HOTEL"||su.role==="RECEPTION")){ const h=hotelOf(su.hotelId); if(!h||!h.actif){ err(t("susp")); return; } }
+    su.secFails=0; su.lockUntil=null; su.lastLogin=now(); persist();
+    if(su.mustChange||sl.user.mustChange){ su.mustChange=true; forceChangeModal(su); return; }
+    startSession(su); return;
+  }
   const u=DB.users.find(x=>x.login===login || (x.login||"").toLowerCase()===String(login||"").toLowerCase());
   // Bases v4 : pas de champ actif → considéré actif. Seul actif===false bloque.
   if(!u || u.actif===false){ logAudit("SECURITE","Échec de connexion (identifiant inconnu ou inactif) : "+login); err(t("bad_login")); return; }
@@ -570,7 +615,7 @@ function startSession(u){
   CURRENT=can("dash")?"dash":(NAV.flatMap(g=>g.items).find(i=>i.roles.includes(u.role))||{id:"settings"}).id;
   renderApp(); startIdle(); startAutoSync();
 }
-function logout(){ if(SESS) logAudit("SESSION","Déconnexion : "+SESS.nom); SESS=null; localStorage.removeItem(SESS_KEY); stopScanner(); stopIdle(); stopAutoSync(); renderLogin(); }
+function logout(){ if(SESS) logAudit("SESSION","Déconnexion : "+SESS.nom); try{ _logoutP=Promise.resolve().then(()=>pushCentral(false)).catch(()=>{}).then(()=>fetch("/api/auth/logout",{method:"POST",keepalive:true})).catch(()=>{}); }catch(e){} SESS=null; localStorage.removeItem(SESS_KEY); stopScanner(); stopIdle(); stopAutoSync(); renderLogin(); }
 /* Changement de mot de passe (forcé à la 1re connexion ou volontaire) */
 function forceChangeModal(u){
   el("app").classList.add("hidden"); el("login").classList.remove("hidden"); el("login").innerHTML="";
@@ -591,7 +636,7 @@ function pwChangeModal(u,forced){
   const ne=$("#pc_new"); ne.oninput=()=>{ $("#pc_meter").innerHTML=pwMeter(ne.value); };
   $("#pc_save").onclick=async()=>{
     const er=(m)=>{ $("#pc_err").textContent=m; };
-    if(needCurrent && !(await verifyPw(u,$("#pc_old").value))){ er("Mot de passe actuel incorrect."); return; }
+    if(needCurrent && !(await verifyCurrent(u,$("#pc_old").value))){ er("Mot de passe actuel incorrect."); return; }
     const np=$("#pc_new").value;
     if(!pwValid(np,u.login)){ er("Mot de passe trop faible. "+PW_RULE); return; }
     if(np!==$("#pc_cnf").value){ er("La confirmation ne correspond pas."); return; }
@@ -634,7 +679,7 @@ function renderTop(){
     <div class="who"><b>${esc(SESS.nom)}</b><br>${ROLE_LABEL[SESS.role]}${h?" · "+esc(h.nom):""}</div>
     <span class="seg sm noprint" id="topLang">${["fr","en","ru"].map(l=>`<button type="button" data-l="${l}" class="${CFG.lang===l?"on":""}">${l.toUpperCase()}</button>`).join("")}</span>
     <button class="btn sec sm noprint" id="btnTheme" title="Thème clair / sombre" aria-label="Changer de thème" style="padding:7px 11px">${CFG.theme==="dark"?"☀️":"🌙"}</button>
-    <button class="btn sec sm" id="btnOut">${t("signout")}</button>`;
+    <button class="btn sec sm" id="btnOut" aria-label="${t("signout")}" title="${t("signout")}">${t("signout")}</button>`;
   el("burger").onclick=()=>{ el("side").classList.toggle("open"); el("sideBack").classList.toggle("on"); };
   $$("#topLang button").forEach(b=>b.onclick=()=>{ CFG.lang=b.dataset.l; saveCfg(); renderSide(); renderTop(); renderView(); });
   el("btnTheme").onclick=()=>{ CFG.theme=CFG.theme==="dark"?"light":"dark"; saveCfg(); renderTop(); };

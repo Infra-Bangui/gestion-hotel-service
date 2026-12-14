@@ -55,7 +55,7 @@ export default function SigchApp() {
     }
 
     const script = document.createElement("script");
-    script.src = `/sigch-app.js?v=2.0.1`;
+    script.src = `/sigch-app.js?v=2.0.3`;
     script.async = false;
     script.dataset.sigchApp = "1";
     script.onload = () => start();

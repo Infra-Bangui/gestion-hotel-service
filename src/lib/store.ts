@@ -18,7 +18,7 @@ export type SigchDb = {
   dirty: number;
 };
 
-const dataDir = process.env.SIGCH_DATA_DIR || path.join(process.cwd(), ".data");
+export const dataDir = process.env.SIGCH_DATA_DIR || path.join(process.cwd(), ".data");
 const dbFile = path.join(dataDir, "sigch.json");
 
 let queue: Promise<unknown> = Promise.resolve();
