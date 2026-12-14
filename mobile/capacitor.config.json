@@ -5,9 +5,13 @@
   "backgroundColor": "#15639c",
   "server": {
     "cleartext": true,
-    "allowNavigation": ["*"]
+    "allowNavigation": [
+      "*"
+    ],
+    "androidScheme": "http"
   },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": true,
+    "adjustMarginsForEdgeToEdge": "force"
   }
 }
