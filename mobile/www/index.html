@@ -19,7 +19,7 @@ input:focus{border-color:#15639c}
 button{width:100%;margin-top:14px;font-size:16px;font-weight:700;padding:15px;border:0;border-radius:12px;background:#15639c;color:#fff}
 button:active{opacity:.85}
 .err{color:#b3261e;font-size:13px;min-height:18px;margin-top:10px;text-align:center}
-.link{background:none;color:#15639c;font-weight:600;font-size:14px;margin-top:6px;padding:10px}
+.hint{color:#52646f;font-size:12px;margin-top:12px;text-align:center;line-height:1.4}
 </style>
 </head>
 <body>
@@ -29,9 +29,10 @@ button:active{opacity:.85}
   <p>Contrôle National Hôtelier<br>Saisissez l'adresse du serveur SIGCH (une seule fois).</p>
   <form id="f" autocomplete="off">
     <label for="u">Adresse du serveur</label>
-    <input id="u" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://192.168.10.183:8080" required>
+    <input id="u" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://gestion-hotel.datapr.org" required>
     <button type="submit">Se connecter</button>
     <div class="err" id="e"></div>
+    <p class="hint">Prod : https://gestion-hotel.datapr.org<br>LAN : http://192.168.10.183:8080</p>
   </form>
 </div>
 <script>
@@ -43,18 +44,42 @@ button:active{opacity:.85}
     try{ var x=new URL(v); return x.origin+(x.pathname==="/"?"":x.pathname.replace(/\/$/,"")); }catch(_){ return ""; }
   }
   function go(url){ location.replace(url+"/"); }
+  function probe(url){
+    var c=new AbortController(), t=setTimeout(function(){c.abort()},10000);
+    // cors + ACAO * sur /api/health (CORP cross-origin) — vérifie un vrai 200
+    return fetch(url+"/api/health",{signal:c.signal,mode:"cors",cache:"no-store"})
+      .then(function(r){
+        clearTimeout(t);
+        if(!r.ok) throw new Error("HTTP "+r.status);
+        return r.json().catch(function(){ return {}; });
+      })
+      .then(function(j){
+        if(j && j.ok===false) throw new Error("bad");
+      })
+      .catch(function(err){
+        // Repli no-cors : réseau OK même si CORS/CORP trop strict (vieille version serveur)
+        if(err && err.name==="AbortError") throw err;
+        var c2=new AbortController(), t2=setTimeout(function(){c2.abort()},8000);
+        return fetch(url+"/api/health",{signal:c2.signal,mode:"no-cors",cache:"no-store"})
+          .then(function(){ clearTimeout(t2); })
+          .catch(function(e2){ clearTimeout(t2); throw e2; });
+      });
+  }
   var q=new URLSearchParams(location.search), saved=localStorage.getItem(KEY);
   if(q.get("reset")==="1"){ localStorage.removeItem(KEY); saved=null; }
   if(saved){ u.value=saved; document.getElementById("f").style.opacity=.5; go(saved); return; }
+  u.value="https://gestion-hotel.datapr.org";
   document.getElementById("f").addEventListener("submit",function(ev){
     ev.preventDefault(); var url=norm(u.value);
     if(!url){ e.textContent="Adresse invalide."; return; }
     e.textContent="Vérification…";
-    var c=new AbortController(), t=setTimeout(function(){c.abort()},8000);
-    fetch(url+"/api/health",{signal:c.signal,mode:"no-cors"}).then(function(){
-      clearTimeout(t); localStorage.setItem(KEY,url); go(url);
+    var btn=ev.target.querySelector("button[type=submit]");
+    if(btn) btn.disabled=true;
+    probe(url).then(function(){
+      localStorage.setItem(KEY,url); go(url);
     }).catch(function(){
-      clearTimeout(t); e.textContent="Serveur injoignable. Vérifiez l'adresse et le réseau.";
+      e.textContent="Serveur injoignable. Vérifiez l'adresse, le Wi‑Fi / VPN, ou réessayez.";
+      if(btn) btn.disabled=false;
     });
   });
 })();

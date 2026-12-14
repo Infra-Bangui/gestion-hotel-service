@@ -33,7 +33,17 @@ const securityHeaders = [
   },
   { key: "X-DNS-Prefetch-Control", value: "on" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+];
+
+const corpSameOrigin = [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }];
+
+/** Probe APK Capacitor (origine localhost) — CORP same-origin bloquait le fetch. */
+const healthHeaders = [
+  { key: "Cache-Control", value: "no-store" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },
+  { key: "Access-Control-Allow-Origin", value: "*" },
+  { key: "Access-Control-Allow-Methods", value: "GET, OPTIONS" },
 ];
 
 const nextConfig: NextConfig = {
@@ -42,7 +52,13 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   turbopack: { root: process.cwd() },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/api/health", headers: healthHeaders },
+      { source: "/:path*", headers: securityHeaders },
+      // CORP partout sauf /api/health (toutes les sources matchantes sont fusionnées)
+      { source: "/", headers: corpSameOrigin },
+      { source: "/((?!api/health$).*)", headers: corpSameOrigin },
+    ];
   },
 };
 
